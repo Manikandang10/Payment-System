@@ -1,8 +1,8 @@
 import React from 'react'
 import {
   ArrowDownLeft, ArrowLeftRight, Bell, CheckCircle2, ChevronDown, CircleDollarSign, FileClock,
-  Command, CreditCard, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings,
-  Users, WalletCards, X,
+  Command, CreditCard, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun,
+  QrCode, Users, WalletCards, X,
 } from 'lucide-react'
 import { PREMIUM_UI_VERSION } from '../version.js'
 
@@ -26,6 +26,7 @@ const supportLinks = [
 
 export function PremiumShell({
   user, active, onNavigate, onSignOut, onSearch, search, unreadCount, pendingCount, children, onToast,
+  theme, onToggleTheme,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false)
@@ -50,7 +51,7 @@ export function PremiumShell({
   ))
 
   return (
-    <div className={`premium-frame ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className={`premium-frame ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`} data-theme={theme}>
       {mobileMenuOpen && <button className="premium-scrim" aria-label="Close navigation" onClick={() => setMobileMenuOpen(false)} />}
       <aside className={`premium-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="premium-sidebar-header">
@@ -110,6 +111,18 @@ export function PremiumShell({
           </label>
           <div className="premium-topbar-spacer" />
           <span className="premium-secure-indicator"><i /> Secure session</span>
+          <button type="button" className="premium-icon-button premium-theme-icon" onClick={onToggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          {['EMPLOYEE', 'MANAGER', 'FINANCE'].includes(user.role) && <button
+            type="button"
+            className={`premium-icon-button premium-qr-trigger ${active === 'QrScanner' ? 'is-current' : ''}`}
+            onClick={() => { setMobileMenuOpen(false); setProfileMenuOpen(false); if (active !== 'QrScanner') onNavigate('QrScanner') }}
+            aria-label="Open QR code scanner"
+            title="QR code scanner"
+          >
+            <QrCode size={18} />
+          </button>}
           <button type="button" className={`premium-icon-button premium-notification-trigger ${active === 'Notifications' ? 'is-current' : ''}`} onClick={() => { setMobileMenuOpen(false); setProfileMenuOpen(false); onNavigate('Notifications') }} aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}>
             <Bell size={18} />
             {unreadCount > 0 && <span className="premium-notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}

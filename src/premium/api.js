@@ -55,6 +55,11 @@ export function createApiClient() {
     managedEmployeeWallets: () => request('/api/wallet/managed-employee-wallets'),
     notifications: () => request('/api/notifications'),
     markNotificationsRead: () => request('/api/notifications/read', { method: 'POST' }),
+    resolveQr: payload => request('/api/qr/resolve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payload }),
+    }),
     createRequest: payload => request('/api/requests', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

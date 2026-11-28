@@ -1,5 +1,6 @@
 package com.payflow.common;
 
+import com.payflow.qr.QrCodeService;
 import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +22,17 @@ public class ApiExceptionHandler {
                 .findFirst().map(error -> error.getField()+" "+error.getDefaultMessage())
                 .orElse("Invalid request");
         return ResponseEntity.badRequest().body(new ErrorResponse("VALIDATION_ERROR", message));
+    }
+
+    @ExceptionHandler(QrCodeService.InvalidQrCodeException.class)
+    public ResponseEntity<ErrorResponse> invalidQr(QrCodeService.InvalidQrCodeException exception) {
+        return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_QR_CODE", exception.getMessage()));
+    }
+
+    @ExceptionHandler(QrCodeService.ExpiredQrCodeException.class)
+    public ResponseEntity<ErrorResponse> expiredQr(QrCodeService.ExpiredQrCodeException exception) {
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(new ErrorResponse("EXPIRED_QR_CODE", exception.getMessage()));
     }
 
     public record ErrorResponse(String code, String message) {}

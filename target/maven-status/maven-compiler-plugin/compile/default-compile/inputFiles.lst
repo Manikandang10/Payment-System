@@ -20,6 +20,7 @@ F:\Payment Project\src\main\java\com\payflow\payment\PaymentRequest.java
 F:\Payment Project\src\main\java\com\payflow\payment\PaymentRequestRepository.java
 F:\Payment Project\src\main\java\com\payflow\payment\PaymentStatus.java
 F:\Payment Project\src\main\java\com\payflow\payment\PaymentStatusSchemaMigration.java
+F:\Payment Project\src\main\java\com\payflow\qr\QrCodeService.java
 F:\Payment Project\src\main\java\com\payflow\settlement\ExpenseSettlement.java
 F:\Payment Project\src\main\java\com\payflow\settlement\ExpenseSettlementRepository.java
 F:\Payment Project\src\main\java\com\payflow\user\AppUser.java

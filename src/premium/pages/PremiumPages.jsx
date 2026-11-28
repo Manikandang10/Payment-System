@@ -1,12 +1,13 @@
 import React from 'react'
 import {
   ArrowDownLeft, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, Check, CheckCircle2,
-  ChevronDown, CircleDollarSign, Clock3, Download, FileClock, Filter, Plus, RefreshCw,
+  CircleDollarSign, Clock3, Download, FileClock, Filter, Plus, RefreshCw,
   Search, ShieldCheck, WalletCards, X,
 } from 'lucide-react'
 import { roleLabel } from '../components/PremiumShell.jsx'
 import { formatCurrency } from '../components/Dialogs.jsx'
-import { PREMIUM_UI_VERSION } from '../version.js'
+import { PremiumSelect } from '../components/PremiumSelect.jsx'
+import { PREMIUM_UI_CHANGELOG, PREMIUM_UI_VERSION } from '../version.js'
 
 const money = formatCurrency
 
@@ -134,8 +135,8 @@ export function PaymentsPage({ requests, search, onSearch, onNavigate, onComment
           <div className="table-title"><strong>Payment requests</strong><span>{filtered.length} records</span></div>
           <div className="table-filters">
             <label className="filter-search"><Search size={15} /><input value={search} onChange={event => onSearch(event.target.value)} placeholder="Find a request" /></label>
-            <label className="filter-select"><Filter size={14} /><select value={status} onChange={event => setStatus(event.target.value)}><option>All statuses</option><option>Pending</option><option>Approved</option><option>Returned</option></select><ChevronDown size={13} /></label>
-            <label className="filter-select"><select aria-label="Sort requests" value={sort} onChange={event => setSort(event.target.value)}><option value="newest">Newest first</option><option value="amount">Highest amount</option></select><ChevronDown size={13} /></label>
+            <label className="filter-select"><Filter size={14} /><PremiumSelect aria-label="Filter requests by status" value={status} onChange={event => setStatus(event.target.value)}><option>All statuses</option><option>Pending</option><option>Approved</option><option>Returned</option></PremiumSelect></label>
+            <label className="filter-select"><PremiumSelect aria-label="Sort requests" value={sort} onChange={event => setSort(event.target.value)}><option value="newest">Newest first</option><option value="amount">Highest amount</option></PremiumSelect></label>
           </div>
         </div>
         <RequestTable requests={filtered} onComments={onComments} onResubmit={onResubmit} />
@@ -168,11 +169,11 @@ export function AdvancePage({ user, employees, busy, onSubmit, onCancel }) {
           <div className="form-section-heading"><span className="form-step">01</span><div><h2>Request details</h2><p>Provide the employee and business purpose.</p></div></div>
           <label className="premium-field"><span>{selfOnly ? 'Requesting employee' : 'Employee'} <em>Required</em></span>
             {selfOnly ? <input readOnly value={`${user.displayName}${user.employeeDepartment ? ` · ${user.employeeDepartment}` : ''}`} /> :
-             <select value={employeeId} onChange={event => setEmployeeId(event.target.value)} required><option value="">Select an employee</option>{employees.map(employee => <option value={employee.id} key={employee.id}>{employee.name} · {employee.employeeCode}{String(employee.id) === String(user.employeeId) ? ' · You' : ''}</option>)}</select>}
+             <PremiumSelect value={employeeId} onChange={event => setEmployeeId(event.target.value)} required><option value="">Select an employee</option>{employees.map(employee => <option value={employee.id} key={employee.id}>{employee.name} · {employee.employeeCode}{String(employee.id) === String(user.employeeId) ? ' · You' : ''}</option>)}</PremiumSelect>}
           </label>
           <label className="premium-field"><span>Advance amount <em>Required</em></span><div className="premium-amount-input"><span>₹</span><input type="number" min="0.01" step="0.01" value={amount} onChange={event => setAmount(event.target.value)} placeholder="0.00" required /></div></label>
           <label className="premium-field"><span>Business purpose <em>Required</em></span><textarea rows={4} maxLength={1000} value={purpose} onChange={event => setPurpose(event.target.value)} placeholder="Describe the business need for this advance" required /></label>
-          <label className="premium-field"><span>Department</span>{selfOnly ? <input readOnly value={user.employeeDepartment || department} /> : <select value={department} onChange={event => setDepartment(event.target.value)}><option>Sales</option><option>Marketing</option><option>Engineering</option><option>Finance</option></select>}</label>
+          <label className="premium-field"><span>Department</span>{selfOnly ? <input readOnly value={user.employeeDepartment || department} /> : <PremiumSelect value={department} onChange={event => setDepartment(event.target.value)}><option>Sales</option><option>Marketing</option><option>Engineering</option><option>Finance</option></PremiumSelect>}</label>
           {error && <p className="premium-form-error" role="alert">{error}</p>}
           <footer className="premium-form-actions"><button type="button" className="premium-button button-quiet" onClick={onCancel}>Cancel</button><button type="submit" className="premium-button button-primary" disabled={busy || !employeeId || (!selfOnly && employees.length === 0)}>{busy ? 'Submitting…' : 'Submit for approval'}<ArrowRight size={15} /></button></footer>
         </form>
@@ -216,7 +217,7 @@ export function WalletPage({ wallets, selectedWalletId, onSelectWallet, user }) 
   const wallet = wallets.find(item => String(item.employeeId) === String(selectedWalletId)) || wallets[0]
   return (
     <>
-      <PageHeading eyebrow="EMPLOYEE FINANCE" title="Employee wallet" description="Balances and complete wallet activity for the selected employee." actions={wallets.length > 1 && <label className="wallet-picker"><UsersGlyph /><select value={wallet?.employeeId || ''} onChange={event => onSelectWallet(event.target.value)}>{wallets.map(item => <option value={item.employeeId} key={item.employeeId}>{item.employeeName} · {item.employeeCode}</option>)}</select><ChevronDown size={14} /></label>} />
+      <PageHeading eyebrow="EMPLOYEE FINANCE" title="Employee wallet" description="Balances and complete wallet activity for the selected employee." actions={wallets.length > 1 && <label className="wallet-picker"><UsersGlyph /><PremiumSelect aria-label="Select employee wallet" value={wallet?.employeeId || ''} onChange={event => onSelectWallet(event.target.value)}>{wallets.map(item => <option value={item.employeeId} key={item.employeeId}>{item.employeeName} · {item.employeeCode}</option>)}</PremiumSelect></label>} />
       {!wallet ? <div className="premium-card"><div className="premium-empty-state"><WalletCards size={24} /><strong>No wallet available</strong><span>{user.role === 'ADMIN' ? 'Wallet data is unavailable.' : 'Your account may not yet be linked to an employee wallet.'}</span></div></div> : <>
         <div className="wallet-hero">
           <div className="wallet-hero-copy"><span><CircleDollarSign size={15} /> EMPLOYEE WALLET · {wallet.employeeCode}</span><h2>{wallet.employeeName}</h2><p>Personal wallet · INR</p></div>
@@ -287,7 +288,7 @@ export function EmployeeWalletsPage({ wallets, selectedEmployeeId, onSelectEmplo
         <MetricCard label="Total received" value={money(wallets.reduce((sum, wallet) => sum + Number(wallet.totalAmountReceived || 0), 0))} note="Lifetime credits" icon={ArrowDownLeft} tone="rose" />
       </section>
       <section className="premium-card">
-        <div className="table-toolbar"><div className="table-title"><strong>Employee directory</strong><span>{filteredWallets.length} of {wallets.length} wallets</span></div><div className="table-filters"><label className="filter-search"><Search size={15} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search name or employee ID" /></label><label className="filter-select"><Filter size={14} /><select value={department} onChange={event => setDepartment(event.target.value)}><option>All departments</option>{departments.map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={13} /></label></div></div>
+        <div className="table-toolbar"><div className="table-title"><strong>Employee directory</strong><span>{filteredWallets.length} of {wallets.length} wallets</span></div><div className="table-filters"><label className="filter-search"><Search size={15} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search name or employee ID" /></label><label className="filter-select"><Filter size={14} /><PremiumSelect aria-label="Filter employee wallets by department" value={department} onChange={event => setDepartment(event.target.value)}><option>All departments</option>{departments.map(item => <option key={item}>{item}</option>)}</PremiumSelect></label></div></div>
         {!wallets.length ? <div className="premium-empty-state"><WalletCards size={23} /><strong>No employee wallets found</strong><span>There are no employee wallets available in your authorized organization scope.</span></div> : !filteredWallets.length ? <div className="premium-empty-state"><Search size={23} /><strong>No matching employees</strong><span>Adjust your search or department filter.</span></div> :
           <div className="premium-table-wrap"><table className="premium-table manager-wallet-table"><thead><tr><th>Employee</th><th>Employee ID</th><th>Available balance</th><th>Pending claims</th><th>Total received</th><th>Total spent</th><th /></tr></thead><tbody>
             {filteredWallets.map(wallet => <tr key={wallet.employeeId} className="manager-wallet-row" tabIndex={0} onClick={() => onSelectEmployee(String(wallet.employeeId))} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectEmployee(String(wallet.employeeId)) } }}>
@@ -382,7 +383,7 @@ export function SettingsPage({ user, users, employees, organization, onCreateUse
       </div>
       {tab === 'Workspace' && <div className="settings-grid">
         <section className="premium-card setting-detail"><span className="premium-round-icon"><BriefcaseBusiness size={17} /></span><span className="premium-eyebrow">ORGANIZATION</span><h2>{organization?.name || 'Acme Corporation'}</h2><div className="setting-row"><span>Workspace status</span><strong className="active-state"><i />{organization?.status || 'Active'}</strong></div><div className="setting-row"><span>Registration number</span><strong>{organization?.registrationNo || '—'}</strong></div><div className="setting-row"><span>Signed in as</span><strong>{roleLabel(user.role)}</strong></div></section>
-        <section className="premium-card setting-detail"><span className="premium-round-icon"><CircleDollarSign size={17} /></span><span className="premium-eyebrow">PREMIUM INTERFACE</span><h2>Premium UI v{PREMIUM_UI_VERSION}</h2><p>Independent Premium interface using the existing PayFlow authentication, API, and approval workflows.</p><div className="setting-row"><span>Application interface</span><strong>Premium</strong></div><div className="setting-row"><span>Classic interface</span><a href="/">Open Classic UI <ArrowRight size={13} /></a></div></section>
+        <section className="premium-card setting-detail"><span className="premium-round-icon"><CircleDollarSign size={17} /></span><span className="premium-eyebrow">PREMIUM INTERFACE</span><h2>Premium UI v{PREMIUM_UI_VERSION}</h2><p>Independent Premium interface using the existing PayFlow authentication, API, and approval workflows.</p><div className="setting-row"><span>Application interface</span><strong>Premium</strong></div><div className="setting-row"><span>Classic interface</span><a href="/">Open Classic UI <ArrowRight size={13} /></a></div><div className="premium-feature-history"><strong>Feature history</strong>{PREMIUM_UI_CHANGELOG.map(release => <div key={release.version}><span>v{release.version}</span><span>{release.features.join(', ')}</span></div>)}</div></section>
       </div>}
       {tab === 'Users' && <section className="premium-card">
         <div className="table-toolbar"><div className="table-title"><strong>Workspace users</strong><span>{users.length} accounts</span></div><button type="button" className="premium-button button-primary" onClick={() => { setShowUserForm(current => !current); setFormError('') }}><Plus size={15} /> Add user</button></div>
@@ -390,8 +391,8 @@ export function SettingsPage({ user, users, employees, organization, onCreateUse
           <label className="premium-field"><span>Full name</span><input required value={userForm.displayName} onChange={event => setUserForm({ ...userForm, displayName: event.target.value })} /></label>
           <label className="premium-field"><span>Work email</span><input required type="email" value={userForm.username} onChange={event => setUserForm({ ...userForm, username: event.target.value })} /></label>
           <label className="premium-field"><span>Temporary password</span><input required type="password" minLength={10} maxLength={72} value={userForm.password} onChange={event => setUserForm({ ...userForm, password: event.target.value })} /></label>
-          <label className="premium-field"><span>Role</span><select value={userForm.role} onChange={event => setUserForm({ ...userForm, role: event.target.value, employeeId: '' })}><option value="FINANCE">Finance</option><option value="MANAGER">Manager</option><option value="EMPLOYEE">Employee</option><option value="ADMIN">Administrator</option></select></label>
-          {userForm.role !== 'ADMIN' && <label className="premium-field"><span>Employee record</span><select required value={userForm.employeeId} onChange={event => setUserForm({ ...userForm, employeeId: event.target.value })}><option value="">Choose employee</option>{employees.map(employee => <option value={employee.id} key={employee.id}>{employee.name} · {employee.employeeCode}</option>)}</select></label>}
+          <label className="premium-field"><span>Role</span><PremiumSelect value={userForm.role} onChange={event => setUserForm({ ...userForm, role: event.target.value, employeeId: '' })}><option value="FINANCE">Finance</option><option value="MANAGER">Manager</option><option value="EMPLOYEE">Employee</option><option value="ADMIN">Administrator</option></PremiumSelect></label>
+          {userForm.role !== 'ADMIN' && <label className="premium-field"><span>Employee record</span><PremiumSelect required value={userForm.employeeId} onChange={event => setUserForm({ ...userForm, employeeId: event.target.value })}><option value="">Choose employee</option>{employees.map(employee => <option value={employee.id} key={employee.id}>{employee.name} · {employee.employeeCode}</option>)}</PremiumSelect></label>}
           {formError && <p className="premium-form-error" role="alert">{formError}</p>}
           <div className="inline-form-actions"><button className="premium-button button-quiet" type="button" onClick={() => setShowUserForm(false)}>Cancel</button><button className="premium-button button-primary" disabled={busy}>{busy ? 'Creating…' : 'Create user'}</button></div>
         </form>}
@@ -442,24 +443,40 @@ export function EmployeesPage({ employees, canCreate, onCreate }) {
   )
 }
 
-export function SettlementsPage({ settlements, requests, onCreate, onVerify, busy }) {
+export function SettlementsPage({ settlements, requests, onCreate, onVerify, canVerify, busy }) {
   const approved = requests.filter(request => request.status === 'APPROVED')
   const [selectedRequest, setSelectedRequest] = React.useState('')
   const [actualAmount, setActualAmount] = React.useState('')
   const [error, setError] = React.useState('')
+  const [verifyingId, setVerifyingId] = React.useState('')
+  const [verificationErrors, setVerificationErrors] = React.useState({})
   const submit = async event => {
     event.preventDefault()
-    if (!selectedRequest || !Number.isFinite(Number(actualAmount)) || Number(actualAmount) < 0) { setError('Select an approved request and enter a valid settlement amount.'); return }
+    if (!selectedRequest || actualAmount.trim() === '' || !Number.isFinite(Number(actualAmount)) || Number(actualAmount) < 0) { setError('Select an approved request and enter a valid settlement amount.'); return }
     setError('')
     await onCreate({ requestId: selectedRequest, actualAmount: Number(actualAmount) })
     setSelectedRequest(''); setActualAmount('')
+  }
+  const verify = async settlementId => {
+    setVerifyingId(String(settlementId))
+    setVerificationErrors(current => ({ ...current, [settlementId]: '' }))
+    try {
+      await onVerify(settlementId)
+    } catch (failure) {
+      setVerificationErrors(current => ({
+        ...current,
+        [settlementId]: failure.message || 'Unable to verify settlement. Please try again.',
+      }))
+    } finally {
+      setVerifyingId('')
+    }
   }
   return (
     <>
       <PageHeading eyebrow="EXPENSE RECONCILIATION" title="Settlements" description="Reconcile approved advances and record verified wallet debits." />
       {approved.length > 0 && <form className="premium-card settlement-form" onSubmit={submit}>
         <div className="table-title"><strong>Record a settlement</strong><span>Only approved advances can be reconciled.</span></div>
-        <div className="settlement-fields"><label className="premium-field"><span>Approved request</span><select value={selectedRequest} onChange={event => setSelectedRequest(event.target.value)}><option value="">Select a request</option>{approved.map(request => <option key={request.id} value={request.id}>{request.employeeName} · {request.id} · {money(request.amount)}</option>)}</select></label><label className="premium-field"><span>Actual expense</span><div className="premium-amount-input"><span>₹</span><input type="number" min="0" step="0.01" value={actualAmount} onChange={event => setActualAmount(event.target.value)} placeholder="0.00" /></div></label><button type="submit" className="premium-button button-primary" disabled={busy}>{busy ? 'Saving…' : 'Submit settlement'}</button></div>
+        <div className="settlement-fields"><label className="premium-field"><span>Approved request</span><PremiumSelect value={selectedRequest} onChange={event => setSelectedRequest(event.target.value)}><option value="">Select a request</option>{approved.map(request => <option key={request.id} value={request.id}>{request.employeeName} · {request.id} · {money(request.amount)}</option>)}</PremiumSelect></label><label className="premium-field"><span>Actual expense</span><div className="premium-amount-input"><span>₹</span><input type="number" min="0" step="0.01" value={actualAmount} onChange={event => setActualAmount(event.target.value)} placeholder="0.00" required /></div></label><button type="submit" className="premium-button button-primary" disabled={busy}>{busy ? 'Saving…' : 'Submit settlement'}</button></div>
         {error && <p className="premium-form-error">{error}</p>}
       </form>}
       <section className="premium-card">
@@ -469,7 +486,7 @@ export function SettlementsPage({ settlements, requests, onCreate, onVerify, bus
             {settlements.map(settlement => {
               const request = settlement.request || {}
               const settled = String(settlement.status).toLowerCase() === 'verified' || String(settlement.status).toLowerCase() === 'settled'
-              return <tr key={settlement.id}><td><span className="request-purpose">{request.purpose || 'Expense settlement'}</span><small className="request-id">{request.id || settlement.id}</small></td><td><span className="employee-table-cell"><Initials name={request.employeeName} /><strong>{request.employeeName || 'Employee'}</strong></span></td><td className="amount-cell">{money(request.amount)}</td><td className="amount-cell">{money(settlement.actualAmount)}</td><td className="muted-cell">{settlement.submittedAt ? new Date(settlement.submittedAt).toLocaleDateString() : '—'}</td><td><StatusTag value={settlement.status} /></td><td>{settled ? <span className="history-indicator"><Check size={13} /> Verified</span> : <button type="button" className="premium-button button-small button-primary" onClick={() => onVerify(settlement.id)} disabled={busy}>Verify</button>}</td></tr>
+              return <tr key={settlement.id}><td><span className="request-purpose">{request.purpose || 'Expense settlement'}</span><small className="request-id">{request.id || settlement.id}</small></td><td><span className="employee-table-cell"><Initials name={request.employeeName} /><strong>{request.employeeName || 'Employee'}</strong></span></td><td className="amount-cell">{money(request.amount)}</td><td className="amount-cell">{money(settlement.actualAmount)}</td><td className="muted-cell">{settlement.submittedAt ? new Date(settlement.submittedAt).toLocaleDateString() : '—'}</td><td><StatusTag value={settlement.status} /></td><td>{settled ? <span className="history-indicator"><Check size={13} /> Verified</span> : canVerify ? <><button type="button" className="premium-button button-small button-primary" onClick={() => verify(settlement.id)} disabled={busy || verifyingId !== ''}>{verifyingId === String(settlement.id) ? <><RefreshCw size={13} className="verification-spinner" /> Verifying…</> : 'Verify'}</button>{verificationErrors[settlement.id] && <small className="verification-error" role="alert">{verificationErrors[settlement.id]}</small>}</> : <span className="history-indicator"><Clock3 size={13} /> Finance verification required</span>}</td></tr>
             })}
           </tbody></table></div>}
       </section>
@@ -506,7 +523,7 @@ export function MyExpenseClaimsPage({ user, requests, settlements, onCreate, bus
       {eligibleRequests.length > 0 && <form className="premium-card settlement-form" onSubmit={submit}>
         <div className="table-title"><strong>Submit an expense claim</strong><span>Only your finally approved advances are eligible.</span></div>
         <div className="settlement-fields">
-          <label className="premium-field"><span>Approved advance</span><select value={selectedRequest} onChange={event => setSelectedRequest(event.target.value)} required><option value="">Select an advance</option>{eligibleRequests.map(request => <option key={request.id} value={request.id}>{request.purpose} · {request.id} · {money(request.amount)}</option>)}</select></label>
+          <label className="premium-field"><span>Approved advance</span><PremiumSelect value={selectedRequest} onChange={event => setSelectedRequest(event.target.value)} required><option value="">Select an advance</option>{eligibleRequests.map(request => <option key={request.id} value={request.id}>{request.purpose} · {request.id} · {money(request.amount)}</option>)}</PremiumSelect></label>
           <label className="premium-field"><span>Actual expense</span><div className="premium-amount-input"><span>₹</span><input type="number" min="0" step="0.01" value={actualAmount} onChange={event => setActualAmount(event.target.value)} placeholder="0.00" required /></div></label>
           <button type="submit" className="premium-button button-primary" disabled={busy || !user.employeeId}>{busy ? 'Submitting…' : 'Submit claim'}</button>
         </div>

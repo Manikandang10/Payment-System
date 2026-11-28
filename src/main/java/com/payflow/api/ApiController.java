@@ -22,6 +22,7 @@ import com.payflow.user.UserRole;
 import com.payflow.notification.Notification;
 import com.payflow.notification.NotificationRepository;
 import com.payflow.notification.NotificationService;
+import com.payflow.qr.QrCodeService;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -50,6 +51,7 @@ public class ApiController {
     private final ExpenseSettlementRepository settlements;
     private final NotificationRepository notifications;
     private final NotificationService notificationService;
+    private final QrCodeService qrCodes;
     private final BigDecimal financeApprovalThreshold;
 
     public ApiController(OrganizationRepository organizations, EmployeeRepository employees,
@@ -57,16 +59,38 @@ public class ApiController {
                          EmployeeWalletTransactionRepository employeeWalletTransactions, PaymentRequestRepository requests,
                          ApprovalCommentRepository approvalComments, ExpenseSettlementRepository settlements,
                          NotificationRepository notifications, NotificationService notificationService,
+                         QrCodeService qrCodes,
                          @Value("${payflow.approval.finance-threshold:10000}") BigDecimal financeApprovalThreshold) {
         this.organizations=organizations; this.employees=employees; this.wallets=wallets;
         this.employeeWallets=employeeWallets; this.employeeWalletTransactions=employeeWalletTransactions;
         this.requests=requests; this.approvalComments=approvalComments; this.settlements=settlements;
         this.notifications=notifications; this.notificationService=notificationService;
+        this.qrCodes=qrCodes;
         this.financeApprovalThreshold=financeApprovalThreshold;
     }
 
     private Organization organization() {
         return organizations.findAll().stream().findFirst().orElseThrow(() -> new NoSuchElementException("Organization not found"));
+    }
+
+    private PaymentRequest findQrVisibleRequest(UUID requestId, Authentication authentication) {
+        UserRole role = userRole(authentication);
+        if (role == UserRole.ADMIN) {
+            throw new AccessDeniedException("QR scanning is not available to administrators.");
+        }
+        if (role != UserRole.EMPLOYEE && role != UserRole.MANAGER && role != UserRole.FINANCE) {
+            throw new AccessDeniedException("QR scanning is not available to this role.");
+        }
+
+        Organization activeOrganization = organization();
+        PaymentRequest request = requests.findById(requestId)
+                .filter(candidate -> candidate.getOrganization().getId().equals(activeOrganization.getId()))
+                .orElseThrow(() -> new NoSuchElementException("This QR code does not match an accessible request."));
+        if (role == UserRole.EMPLOYEE
+                && !request.getEmployee().getId().equals(currentEmployee(authentication).getId())) {
+            throw new NoSuchElementException("This QR code does not match an accessible request.");
+        }
+        return request;
     }
 
     @GetMapping("/dashboard")
@@ -199,6 +223,31 @@ public class ApiController {
             Map.of("title","Wallet funded","amount",500000.00,"type","IN","createdAt","2026-11-26T09:15:00Z"),
             Map.of("title","Expense settlement","amount",-3240.00,"type","OUT","createdAt","2026-11-25T17:48:00Z")
         );
+    }
+
+    @PostMapping("/qr/requests/issue")
+    public Map<String, Object> issueRequestQr(@RequestBody @Valid QrIssueRequest input,
+                                              Authentication authentication) {
+        PaymentRequest request = findQrVisibleRequest(input.requestId(), authentication);
+        QrCodeService.IssuedCode code = qrCodes.issue(request.getId());
+        return Map.of("payload", code.payload(), "expiresAt", code.expiresAt());
+    }
+
+    @PostMapping("/qr/resolve")
+    public Map<String, Object> resolveRequestQr(@RequestBody @Valid QrResolveRequest input,
+                                                Authentication authentication) {
+        QrCodeService.VerifiedCode verified = qrCodes.verify(input.payload());
+        PaymentRequest request = findQrVisibleRequest(verified.requestId(), authentication);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("reference", request.getId());
+        result.put("employeeName", request.getEmployee().getName());
+        result.put("purpose", request.getPurpose());
+        result.put("amount", request.getAmount());
+        result.put("status", request.getStatus().name());
+        result.put("approvalLevel", request.getApprovalStage());
+        result.put("submittedAt", request.getSubmittedAt());
+        result.put("codeExpiresAt", verified.expiresAt());
+        return result;
     }
 
     @GetMapping("/requests")
@@ -520,4 +569,6 @@ public class ApiController {
     public record RejectionRequest(@NotBlank @Size(max = 2000) String comment) {}
     public record ResubmissionRequest(@NotBlank @Size(max = 2000) String comment) {}
     public record ApprovalRequest(@Size(max = 2000) String comment) {}
+    public record QrIssueRequest(@NotNull UUID requestId) {}
+    public record QrResolveRequest(@NotBlank @Size(max = 256) String payload) {}
 }

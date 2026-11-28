@@ -36,6 +36,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/csrf", "/api/auth/login", "/api/auth/me").permitAll()
                         .requestMatchers("/api/auth/users/**").hasRole("ADMIN")
+                        .requestMatchers("/api/qr/**").hasAnyRole("EMPLOYEE", "MANAGER", "FINANCE")
                         .requestMatchers(HttpMethod.GET, "/api/notifications").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/notifications/read").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/dashboard", "/api/organizations")

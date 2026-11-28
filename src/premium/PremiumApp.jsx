@@ -1,5 +1,5 @@
 import React from 'react'
-import { AlertCircle, ArrowRight, Check, CircleDollarSign, LoaderCircle, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { AlertCircle, ArrowRight, Check, CircleDollarSign, LoaderCircle, LockKeyhole, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { createApiClient } from './api.js'
 import { PREMIUM_UI_VERSION } from './version.js'
 import { PremiumShell } from './components/PremiumShell.jsx'
@@ -8,8 +8,18 @@ import {
   AdvancePage, ApprovalsPage, DashboardPage, EmployeeWalletsPage, EmployeesPage, HistoryPage, NotificationsPage,
   MyExpenseClaimsPage, PaymentsPage, ProfilePage, SettingsPage, SettlementsPage, WalletPage,
 } from './pages/PremiumPages.jsx'
+import { QrScannerPage } from './pages/QrScannerPage.jsx'
 
 const api = createApiClient()
+const canUseQrScanner = role => ['EMPLOYEE', 'MANAGER', 'FINANCE'].includes(role)
+const defaultScreen = role => role === 'EMPLOYEE' ? 'Payments' : 'Dashboard'
+const THEME_STORAGE_KEY = 'payflow-premium-theme'
+
+function getSavedTheme() {
+  const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light'
+  document.documentElement.dataset.premiumTheme = savedTheme
+  return savedTheme
+}
 
 function readErrorMessage(error, fallback) {
   return error?.message || fallback
@@ -22,6 +32,7 @@ export default function PremiumApp() {
   const [loginPassword, setLoginPassword] = React.useState('')
   const [loginError, setLoginError] = React.useState('')
   const [loginBusy, setLoginBusy] = React.useState(false)
+  const [theme, setTheme] = React.useState(getSavedTheme)
   const [active, setActive] = React.useState('Dashboard')
   const [search, setSearch] = React.useState('')
   const [dashboard, setDashboard] = React.useState(null)
@@ -48,7 +59,14 @@ export default function PremiumApp() {
   const [pageError, setPageError] = React.useState('')
   const [selectedWalletId, setSelectedWalletId] = React.useState('')
   const [organization, setOrganization] = React.useState(null)
+  const verificationInFlight = React.useRef(false)
+  const previousScreenRef = React.useRef('Dashboard')
   const toastTimer = React.useRef(null)
+
+  React.useEffect(() => {
+    document.documentElement.dataset.premiumTheme = theme
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+  }, [theme])
 
   const showToast = React.useCallback(message => {
     setToast(message)
@@ -121,7 +139,17 @@ export default function PremiumApp() {
         const session = await api.currentUser()
         if (activeEffect && session.authenticated) {
           setUser(session)
-          setActive(session.role === 'EMPLOYEE' ? 'Payments' : 'Dashboard')
+          const directScannerRoute = new URLSearchParams(window.location.search).get('screen') === 'qr-scanner'
+          previousScreenRef.current = defaultScreen(session.role)
+          if (directScannerRoute && canUseQrScanner(session.role)) setActive('QrScanner')
+          else {
+            setActive(defaultScreen(session.role))
+            if (directScannerRoute) {
+              const url = new URL(window.location.href)
+              url.searchParams.delete('screen')
+              window.history.replaceState({ premiumScreen: defaultScreen(session.role) }, '', url)
+            }
+          }
           await refresh(session)
         }
       } catch (error) {
@@ -136,6 +164,43 @@ export default function PremiumApp() {
     initialize()
     return () => { activeEffect = false }
   }, [])
+
+  const navigate = React.useCallback(screen => {
+    if (screen === 'QrScanner' && !canUseQrScanner(user?.role)) return
+    if (screen === 'QrScanner' && active !== 'QrScanner') previousScreenRef.current = active
+    setActive(screen)
+    const url = new URL(window.location.href)
+    if (screen === 'QrScanner') url.searchParams.set('screen', 'qr-scanner')
+    else url.searchParams.delete('screen')
+    window.history.pushState({ premiumScreen: screen }, '', url)
+  }, [active, user?.role])
+
+  const closeQrScanner = React.useCallback(() => {
+    if (window.history.state?.premiumScreen === 'QrScanner') {
+      window.history.back()
+      return
+    }
+    const previousScreen = previousScreenRef.current || defaultScreen(user?.role)
+    setActive(previousScreen)
+    const url = new URL(window.location.href)
+    url.searchParams.delete('screen')
+    window.history.replaceState({ premiumScreen: previousScreen }, '', url)
+  }, [user?.role])
+
+  React.useEffect(() => {
+    const onPopState = event => {
+      const requestedScreen = new URLSearchParams(window.location.search).get('screen') === 'qr-scanner'
+        ? 'QrScanner'
+        : event.state?.premiumScreen
+      if (requestedScreen === 'QrScanner' && !canUseQrScanner(user?.role)) {
+        setActive(defaultScreen(user?.role))
+        return
+      }
+      setActive(requestedScreen || defaultScreen(user?.role))
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [user?.role])
 
   React.useEffect(() => {
     if (!user) return undefined
@@ -172,7 +237,17 @@ export default function PremiumApp() {
     try {
       const signedIn = await api.login(loginName, loginPassword)
       setUser(signedIn)
-      setActive(signedIn.role === 'EMPLOYEE' ? 'Payments' : 'Dashboard')
+      const directScannerRoute = new URLSearchParams(window.location.search).get('screen') === 'qr-scanner'
+      const initialScreen = directScannerRoute && canUseQrScanner(signedIn.role)
+        ? 'QrScanner'
+        : defaultScreen(signedIn.role)
+      previousScreenRef.current = defaultScreen(signedIn.role)
+      setActive(initialScreen)
+      if (directScannerRoute && !canUseQrScanner(signedIn.role)) {
+        const url = new URL(window.location.href)
+        url.searchParams.delete('screen')
+        window.history.replaceState({ premiumScreen: initialScreen }, '', url)
+      }
       setLoginPassword('')
       await api.loadCsrfToken()
       await refresh(signedIn)
@@ -291,13 +366,24 @@ export default function PremiumApp() {
   }
 
   const verifySettlement = async settlementId => {
+    if (verificationInFlight.current) return
+    verificationInFlight.current = true
     setBusy(true)
     try {
-      await api.verifySettlement(settlementId)
-      await refresh(user)
+      const verified = await api.verifySettlement(settlementId)
+      if (String(verified?.status).toUpperCase() !== 'VERIFIED') {
+        throw new Error('The server did not confirm that this settlement was verified.')
+      }
+      setSettlements(current => current.map(settlement => String(settlement.id) === String(settlementId)
+        ? { ...settlement, status: verified.status }
+        : settlement))
+      await refresh(user, true)
       showToast('Settlement verified and wallet updated')
-    } catch (error) { showToast(readErrorMessage(error, 'Unable to verify settlement.')) }
-    finally { setBusy(false) }
+      return verified
+    } finally {
+      verificationInFlight.current = false
+      setBusy(false)
+    }
   }
 
   if (authLoading) return <main className="premium-auth-loading"><span className="premium-loader"><LoaderCircle size={22} /></span><span>Securing your finance workspace…</span></main>
@@ -320,7 +406,7 @@ export default function PremiumApp() {
           <p className="login-contact">Need access? Contact your workspace administrator.</p>
           <div className="login-protection"><ShieldCheck size={15} /> Your session is protected and encrypted.</div>
         </form>
-        <footer className="premium-login-footer"><a href="/">Classic UI</a><span>Premium UI v{PREMIUM_UI_VERSION}</span></footer>
+        <footer className="premium-login-footer"><a href="/">Classic UI</a><span>Premium UI v{PREMIUM_UI_VERSION}</span><button type="button" className="premium-theme-toggle" onClick={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>{theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}<span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button></footer>
       </section>
     </main>
   )
@@ -338,14 +424,15 @@ export default function PremiumApp() {
     if (active === 'Notifications') return <NotificationsPage notifications={notifications} unreadCount={unreadCount} onOpen={openNotification} onMarkAllRead={() => markNotificationsRead().catch(error => showToast(readErrorMessage(error, 'Unable to mark notifications read.')))} />
     if (active === 'Profile') return <ProfilePage user={user} />
     if (active === 'Settings' && user.role === 'ADMIN') return <SettingsPage user={user} users={users} employees={employees} organization={organization} onCreateUser={createUser} onCreateEmployee={createEmployee} />
-    if (active === 'Settlements' && ['ADMIN', 'MANAGER', 'FINANCE'].includes(user.role)) return <SettlementsPage settlements={settlements} requests={requests} onCreate={createSettlement} onVerify={verifySettlement} busy={busy} />
+    if (active === 'Settlements' && ['ADMIN', 'MANAGER', 'FINANCE'].includes(user.role)) return <SettlementsPage settlements={settlements} requests={requests} onCreate={createSettlement} onVerify={verifySettlement} canVerify={['ADMIN', 'FINANCE'].includes(user.role)} busy={busy} />
     if (active === 'Employees' && ['ADMIN', 'MANAGER', 'FINANCE'].includes(user.role)) return <EmployeesPage employees={employees} canCreate={['ADMIN', 'FINANCE'].includes(user.role)} onCreate={createEmployee} />
+    if (active === 'QrScanner' && canUseQrScanner(user.role)) return <QrScannerPage onResolveQr={api.resolveQr} onClose={closeQrScanner} />
     return <PaymentsPage requests={requests} search={search} onSearch={setSearch} onNavigate={setActive} onComments={setCommentRequest} onResubmit={request => { setResubmitRequest(request); setResubmitComment('') }} />
   })()
 
   return (
     <>
-      <PremiumShell user={user} active={active} onNavigate={setActive} onSignOut={signOut} onSearch={setSearch} search={search} unreadCount={unreadCount} pendingCount={pendingApprovals.length} onToast={showToast}>
+      <PremiumShell user={user} active={active} onNavigate={navigate} onSignOut={signOut} onSearch={setSearch} search={search} unreadCount={unreadCount} pendingCount={pendingApprovals.length} onToast={showToast} theme={theme} onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')}>
         {pageError && <div className="premium-page-error" role="alert"><AlertCircle size={16} /><span>{pageError}</span><button type="button" onClick={() => refresh(user)}>Retry</button></div>}
         {content}
         <footer className="premium-app-footer"><span>© {new Date().getFullYear()} Acme Corporation</span><span>Premium UI v{PREMIUM_UI_VERSION} · Secure finance operations</span></footer>
