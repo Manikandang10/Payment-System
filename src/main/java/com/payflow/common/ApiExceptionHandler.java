@@ -24,6 +24,11 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(new ErrorResponse("VALIDATION_ERROR", message));
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> invalidInput(IllegalArgumentException exception) {
+        return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_INPUT", exception.getMessage()));
+    }
+
     @ExceptionHandler(QrCodeService.InvalidQrCodeException.class)
     public ResponseEntity<ErrorResponse> invalidQr(QrCodeService.InvalidQrCodeException exception) {
         return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_QR_CODE", exception.getMessage()));

@@ -62,6 +62,12 @@ public class AppUser implements UserDetails {
     public Instant getCreatedAt() { return createdAt; }
     public void linkEmployee(Employee employee) { this.employee = employee; }
 
+    public void setUsername(String username) { this.username = username; }
+    public void setDisplayName(String displayName) { this.displayName = displayName; }
+    public void setPassword(String password) { this.password = password; }
+    public void setRole(UserRole role) { this.role = role; }
+    public void setEmployee(Employee employee) { this.employee = employee; }
+
     @Override
     public String getUsername() { return username; }
 

@@ -1,6 +1,7 @@
 com\payflow\api\ApiController.class
 com\payflow\common\SecurityConfig.class
 com\payflow\qr\QrCodeService.class
+com\payflow\api\AuthController$UpdateUserRequest.class
 com\payflow\common\EmployeeWalletProvisioner.class
 com\payflow\api\AuthController$LoginRequest.class
 com\payflow\api\AuthController$CreateUserRequest.class
@@ -10,6 +11,7 @@ com\payflow\payment\PaymentStatus.class
 com\payflow\api\AuthController.class
 com\payflow\api\ApiController$ResubmissionRequest.class
 com\payflow\payment\PaymentRequest$1.class
+com\payflow\settlement\SettlementDocumentStorage.class
 com\payflow\user\AppUser.class
 com\payflow\notification\NotificationService.class
 com\payflow\api\ApiController$FundingRequest.class
@@ -25,6 +27,7 @@ com\payflow\wallet\WalletRepository.class
 com\payflow\api\ApiController$QrIssueRequest.class
 com\payflow\wallet\EmployeeWalletRepository.class
 com\payflow\common\ApiExceptionHandler.class
+com\payflow\settlement\SettlementDocument.class
 com\payflow\api\ApiController$AdvanceRequest.class
 com\payflow\api\ApiController$SettlementRequest.class
 com\payflow\employee\EmployeeRepository.class
@@ -37,6 +40,7 @@ com\payflow\wallet\EmployeeWalletTransactionSchemaMigration.class
 com\payflow\api\ApiController$QrResolveRequest.class
 com\payflow\payment\PaymentStatusSchemaMigration.class
 com\payflow\organization\Organization.class
+com\payflow\settlement\SettlementDocumentStorage$StoredFile.class
 com\payflow\common\CorsConfig.class
 com\payflow\user\UserRole.class
 com\payflow\payment\ApprovalCommentRepository.class
@@ -45,8 +49,10 @@ com\payflow\wallet\EmployeeWalletTransaction.class
 com\payflow\common\UserAccountSeeder.class
 com\payflow\qr\QrCodeService$IssuedCode.class
 com\payflow\notification\Notification.class
+com\payflow\settlement\SettlementDocumentRepository.class
 com\payflow\payment\ApprovalComment.class
 com\payflow\api\ApiController$RejectionRequest.class
 com\payflow\qr\QrCodeService$VerifiedCode.class
 com\payflow\settlement\ExpenseSettlement.class
+com\payflow\settlement\SettlementDocumentStorage$FileType.class
 com\payflow\wallet\Wallet.class

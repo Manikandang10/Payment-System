@@ -81,6 +81,11 @@ export function createApiClient() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     }),
+    updateUser: (id, payload) => request(`/api/auth/users/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
     createEmployee: payload => request('/api/employees', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -91,11 +96,18 @@ export function createApiClient() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     }),
-    createMySettlement: payload => request('/api/settlements/mine', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }),
+    createMySettlement: ({ requestId, actualAmount, file }) => {
+      const body = new FormData()
+      body.append('requestId', requestId)
+      body.append('actualAmount', String(actualAmount))
+      body.append('file', file)
+      return request('/api/settlements/mine', { method: 'POST', body })
+    },
+    uploadSettlementDocument: (settlementId, file) => {
+      const body = new FormData()
+      body.append('file', file)
+      return request(`/api/settlements/${settlementId}/documents`, { method: 'POST', body })
+    },
     verifySettlement: settlementId => request(`/api/settlements/${settlementId}/verify`, { method: 'POST' }),
     fundWallet: payload => request('/api/wallet/funding', {
       method: 'POST',

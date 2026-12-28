@@ -8,6 +8,7 @@ import {
   IndianRupee, CreditCard, Menu, CircleDollarSign, Moon, Sun,
   Eye, EyeOff, LogOut, ShieldCheck, ArrowRight, Sparkles
 } from 'lucide-react'
+import { validateLoginField, validateLoginForm } from './loginValidation.js'
 import './styles.css'
 
 const navPrimary = [
@@ -301,6 +302,24 @@ function ModuleView({ active, query, requestStatus, setRequestStatus, setModal, 
 function LoginScreen({ onSubmit, username, setUsername, password, setPassword, error, submitting, designVersion, toggleDesignVersion }) {
   const [showPassword, setShowPassword] = useState(false)
   const [showAccessInfo, setShowAccessInfo] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState({})
+
+  const handleSubmit = event => {
+    const errors = validateLoginForm(username, password)
+    setFieldErrors(errors)
+    if (errors.username || errors.password) {
+      event.preventDefault()
+      return
+    }
+    onSubmit(event)
+  }
+
+  const updateField = (field, value, setter) => {
+    setter(value)
+    setFieldErrors(current => current[field] && !validateLoginField(field, value)
+      ? { ...current, [field]: '' }
+      : current)
+  }
 
   return (
     <main className={`login-page ${designVersion === 'premium' ? 'premium-design' : ''}`}>
@@ -322,7 +341,7 @@ function LoginScreen({ onSubmit, username, setUsername, password, setPassword, e
       </section>
 
       <section className="login-panel">
-        <form className="login-form" onSubmit={onSubmit}>
+        <form className="login-form" onSubmit={handleSubmit} noValidate>
           <div className="login-mobile-brand">
             <div className="brand-mark"><CircleDollarSign size={21} strokeWidth={2.2} /></div>
             <span>PayFlow</span>
@@ -336,13 +355,17 @@ function LoginScreen({ onSubmit, username, setUsername, password, setPassword, e
           <label className="login-field">
             Work email
             <input
-              type="email"
+              type="text"
+              inputMode="email"
               autoComplete="username"
               placeholder="you@company.com"
               value={username}
-              onChange={event => setUsername(event.target.value)}
-              required
+              onChange={event => updateField('username', event.target.value, setUsername)}
+              onBlur={() => setFieldErrors(current => ({ ...current, username: validateLoginField('username', username) }))}
+              aria-invalid={Boolean(fieldErrors.username)}
+              aria-describedby={fieldErrors.username ? 'login-username-error' : undefined}
             />
+            {fieldErrors.username && <span className="login-field-error" id="login-username-error" role="alert">{fieldErrors.username}</span>}
           </label>
           <label className="login-field">
             Password
@@ -352,13 +375,16 @@ function LoginScreen({ onSubmit, username, setUsername, password, setPassword, e
                 autoComplete="current-password"
                 placeholder="Enter your password"
                 value={password}
-                onChange={event => setPassword(event.target.value)}
-                required
+                onChange={event => updateField('password', event.target.value, setPassword)}
+                onBlur={() => setFieldErrors(current => ({ ...current, password: validateLoginField('password', password) }))}
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
               />
               <button type="button" className="password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(current => !current)}>
                 {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </span>
+            {fieldErrors.password && <span className="login-field-error" id="login-password-error" role="alert">{fieldErrors.password}</span>}
           </label>
           <button className="login-submit" type="submit" disabled={submitting}>
             {submitting ? 'Signing in…' : 'Sign in'}
@@ -606,7 +632,7 @@ function App() {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken },
-        body: JSON.stringify({ username: loginUsername, password: loginPassword }),
+        body: JSON.stringify({ username: loginUsername.trim(), password: loginPassword }),
       })
       const user = await readApiResponse(response, 'Sign-in failed')
       setCurrentUser(user)

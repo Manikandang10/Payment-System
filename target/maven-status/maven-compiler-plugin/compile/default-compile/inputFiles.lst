@@ -23,6 +23,9 @@ F:\Payment Project\src\main\java\com\payflow\payment\PaymentStatusSchemaMigratio
 F:\Payment Project\src\main\java\com\payflow\qr\QrCodeService.java
 F:\Payment Project\src\main\java\com\payflow\settlement\ExpenseSettlement.java
 F:\Payment Project\src\main\java\com\payflow\settlement\ExpenseSettlementRepository.java
+F:\Payment Project\src\main\java\com\payflow\settlement\SettlementDocument.java
+F:\Payment Project\src\main\java\com\payflow\settlement\SettlementDocumentRepository.java
+F:\Payment Project\src\main\java\com\payflow\settlement\SettlementDocumentStorage.java
 F:\Payment Project\src\main\java\com\payflow\user\AppUser.java
 F:\Payment Project\src\main\java\com\payflow\user\AppUserRepository.java
 F:\Payment Project\src\main\java\com\payflow\user\UserRole.java

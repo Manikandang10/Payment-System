@@ -17,6 +17,7 @@ const links = [
   { id: 'Wallet', label: 'Employee wallet', icon: WalletCards, roles: ['ADMIN', 'FINANCE', 'MANAGER', 'EMPLOYEE'] },
   { id: 'EmployeeWallets', label: 'Employee wallets', icon: WalletCards, roles: ['MANAGER'] },
   { id: 'Employees', label: 'Employees', icon: Users, roles: ['ADMIN', 'FINANCE', 'MANAGER'] },
+  { id: 'UserMaster', label: 'User Master', icon: Users, roles: ['ADMIN'] },
 ]
 const supportLinks = [
   { id: 'Notifications', label: 'Notifications', icon: Bell, roles: ['ADMIN', 'FINANCE', 'MANAGER', 'EMPLOYEE'] },

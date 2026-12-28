@@ -1,12 +1,13 @@
 import React from 'react'
 import { AlertCircle, ArrowRight, Check, CircleDollarSign, LoaderCircle, LockKeyhole, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { validateLoginField, validateLoginForm } from '../loginValidation.js'
 import { createApiClient } from './api.js'
 import { PREMIUM_UI_VERSION } from './version.js'
 import { PremiumShell } from './components/PremiumShell.jsx'
 import { CommentDialog, ApprovalDialog, FundingDialog, ResubmitDialog } from './components/Dialogs.jsx'
 import {
   AdvancePage, ApprovalsPage, DashboardPage, EmployeeWalletsPage, EmployeesPage, HistoryPage, NotificationsPage,
-  MyExpenseClaimsPage, PaymentsPage, ProfilePage, SettingsPage, SettlementsPage, WalletPage,
+  MyExpenseClaimsPage, PaymentsPage, ProfilePage, SettingsPage, SettlementsPage, UserMasterPage, WalletPage,
 } from './pages/PremiumPages.jsx'
 import { QrScannerPage } from './pages/QrScannerPage.jsx'
 
@@ -32,6 +33,7 @@ export default function PremiumApp() {
   const [loginPassword, setLoginPassword] = React.useState('')
   const [loginError, setLoginError] = React.useState('')
   const [loginBusy, setLoginBusy] = React.useState(false)
+  const [loginFieldErrors, setLoginFieldErrors] = React.useState({})
   const [theme, setTheme] = React.useState(getSavedTheme)
   const [active, setActive] = React.useState('Dashboard')
   const [search, setSearch] = React.useState('')
@@ -232,10 +234,13 @@ export default function PremiumApp() {
   const handleLogin = async event => {
     event.preventDefault()
     if (loginBusy) return
+    const errors = validateLoginForm(loginName, loginPassword)
+    setLoginFieldErrors(errors)
+    if (errors.username || errors.password) return
     setLoginBusy(true)
     setLoginError('')
     try {
-      const signedIn = await api.login(loginName, loginPassword)
+      const signedIn = await api.login(loginName.trim(), loginPassword)
       setUser(signedIn)
       const directScannerRoute = new URLSearchParams(window.location.search).get('screen') === 'qr-scanner'
       const initialScreen = directScannerRoute && canUseQrScanner(signedIn.role)
@@ -323,6 +328,12 @@ export default function PremiumApp() {
     showToast('Workspace user created')
   }
 
+  const updateUser = async (id, payload) => {
+    await api.updateUser(id, payload)
+    setUsers(await api.users())
+    showToast('Workspace user updated')
+  }
+
   const createEmployee = async payload => {
     await api.createEmployee(payload)
     const freshEmployees = await api.employees()
@@ -350,6 +361,19 @@ export default function PremiumApp() {
       showToast('Expense claim submitted for verification')
     } catch (error) {
       showToast(readErrorMessage(error, 'Unable to submit expense claim.'))
+      throw error
+    } finally { setBusy(false) }
+  }
+
+  const uploadSettlementDocument = async (settlementId, file) => {
+    setBusy(true)
+    try {
+      await api.uploadSettlementDocument(settlementId, file)
+      await refresh(user)
+      showToast('Settlement document uploaded')
+    } catch (error) {
+      showToast(readErrorMessage(error, 'Unable to upload settlement document.'))
+      throw error
     } finally { setBusy(false) }
   }
 
@@ -396,12 +420,12 @@ export default function PremiumApp() {
         <div className="login-orbit orbit-one" /><div className="login-orbit orbit-two" />
       </section>
       <section className="premium-login-panel">
-        <form className="premium-login-form" onSubmit={handleLogin}>
+        <form className="premium-login-form" onSubmit={handleLogin} noValidate>
           <div className="login-mini-brand"><span className="premium-brand-mark"><CircleDollarSign size={19} /></span><b>payflow / premium</b></div>
           <span className="premium-eyebrow">WELCOME BACK</span><h2>Sign in to your workspace</h2><p className="login-intro">Use your company account to continue securely.</p>
           {loginError && <div className="premium-login-error" role="alert"><AlertCircle size={16} />{loginError}</div>}
-          <label className="premium-field"><span>Work email</span><input type="email" autoComplete="username" value={loginName} onChange={event => setLoginName(event.target.value)} placeholder="you@company.com" required /></label>
-          <label className="premium-field"><span>Password</span><input type="password" autoComplete="current-password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} placeholder="Enter your password" required /></label>
+          <label className="premium-field"><span>Work email</span><input type="text" inputMode="email" autoComplete="username" value={loginName} onChange={event => { const value = event.target.value; setLoginName(value); setLoginFieldErrors(current => current.username && !validateLoginField('username', value) ? { ...current, username: '' } : current) }} onBlur={() => setLoginFieldErrors(current => ({ ...current, username: validateLoginField('username', loginName) }))} aria-invalid={Boolean(loginFieldErrors.username)} aria-describedby={loginFieldErrors.username ? 'premium-login-username-error' : undefined} placeholder="you@company.com" />{loginFieldErrors.username && <small className="premium-login-field-error" id="premium-login-username-error" role="alert">{loginFieldErrors.username}</small>}</label>
+          <label className="premium-field"><span>Password</span><input type="password" autoComplete="current-password" value={loginPassword} onChange={event => { const value = event.target.value; setLoginPassword(value); setLoginFieldErrors(current => current.password && !validateLoginField('password', value) ? { ...current, password: '' } : current) }} onBlur={() => setLoginFieldErrors(current => ({ ...current, password: validateLoginField('password', loginPassword) }))} aria-invalid={Boolean(loginFieldErrors.password)} aria-describedby={loginFieldErrors.password ? 'premium-login-password-error' : undefined} placeholder="Enter your password" />{loginFieldErrors.password && <small className="premium-login-field-error" id="premium-login-password-error" role="alert">{loginFieldErrors.password}</small>}</label>
           <button type="submit" className="premium-button button-primary login-submit" disabled={loginBusy}>{loginBusy ? 'Signing in…' : 'Sign in'}{!loginBusy && <ArrowRight size={16} />}</button>
           <p className="login-contact">Need access? Contact your workspace administrator.</p>
           <div className="login-protection"><ShieldCheck size={15} /> Your session is protected and encrypted.</div>
@@ -416,7 +440,7 @@ export default function PremiumApp() {
     if (active === 'Dashboard' && rolesWithDashboard) return <DashboardPage user={user} dashboard={dashboard} requests={requests} loading={dataLoading} onNavigate={setActive} onComments={setCommentRequest} onApprove={request => setDecision({ request, action: 'approve', comment: '' })} onReject={request => setDecision({ request, action: 'reject', comment: '' })} onFund={() => setFundingOpen(true)} />
     if (active === 'Payments') return <PaymentsPage requests={requests} search={search} onSearch={setSearch} onNavigate={setActive} onComments={setCommentRequest} onResubmit={request => { setResubmitRequest(request); setResubmitComment('') }} />
     if (active === 'Advance') return <AdvancePage user={user} employees={employees} busy={busy} onSubmit={createRequest} onCancel={() => setActive('Payments')} />
-    if (active === 'MyClaims' && ['EMPLOYEE', 'MANAGER', 'FINANCE'].includes(user.role)) return <MyExpenseClaimsPage user={user} requests={requests} settlements={mySettlements} onCreate={createMySettlement} busy={busy} />
+    if (active === 'MyClaims' && ['EMPLOYEE', 'MANAGER', 'FINANCE'].includes(user.role)) return <MyExpenseClaimsPage user={user} requests={requests} settlements={mySettlements} onCreate={createMySettlement} onUploadDocument={uploadSettlementDocument} busy={busy} />
     if (active === 'Approvals' && ['ADMIN', 'MANAGER', 'FINANCE'].includes(user.role)) return <ApprovalsPage requests={pendingApprovals} search={search} onSearch={setSearch} onComments={setCommentRequest} onApprove={request => setDecision({ request, action: 'approve', comment: '' })} onReject={request => setDecision({ request, action: 'reject', comment: '' })} />
     if (active === 'History') return <HistoryPage requests={requests} search={search} onSearch={setSearch} onComments={setCommentRequest} />
     if (active === 'Wallet') return <WalletPage wallets={wallets} selectedWalletId={selectedWalletId} onSelectWallet={setSelectedWalletId} user={user} />
@@ -424,8 +448,9 @@ export default function PremiumApp() {
     if (active === 'Notifications') return <NotificationsPage notifications={notifications} unreadCount={unreadCount} onOpen={openNotification} onMarkAllRead={() => markNotificationsRead().catch(error => showToast(readErrorMessage(error, 'Unable to mark notifications read.')))} />
     if (active === 'Profile') return <ProfilePage user={user} />
     if (active === 'Settings' && user.role === 'ADMIN') return <SettingsPage user={user} users={users} employees={employees} organization={organization} onCreateUser={createUser} onCreateEmployee={createEmployee} />
-    if (active === 'Settlements' && ['ADMIN', 'MANAGER', 'FINANCE'].includes(user.role)) return <SettlementsPage settlements={settlements} requests={requests} onCreate={createSettlement} onVerify={verifySettlement} canVerify={['ADMIN', 'FINANCE'].includes(user.role)} busy={busy} />
+    if (active === 'Settlements' && ['ADMIN', 'MANAGER', 'FINANCE'].includes(user.role)) return <SettlementsPage settlements={settlements} requests={requests} onCreate={createSettlement} onVerify={verifySettlement} onUploadDocument={uploadSettlementDocument} canVerify={['ADMIN', 'FINANCE'].includes(user.role)} canAddDocuments={['ADMIN', 'MANAGER', 'FINANCE'].includes(user.role)} busy={busy} />
     if (active === 'Employees' && ['ADMIN', 'MANAGER', 'FINANCE'].includes(user.role)) return <EmployeesPage employees={employees} canCreate={['ADMIN', 'FINANCE'].includes(user.role)} onCreate={createEmployee} />
+    if (active === 'UserMaster' && user.role === 'ADMIN') return <UserMasterPage users={users} employees={employees} onCreate={createUser} onUpdate={updateUser} />
     if (active === 'QrScanner' && canUseQrScanner(user.role)) return <QrScannerPage onResolveQr={api.resolveQr} onClose={closeQrScanner} />
     return <PaymentsPage requests={requests} search={search} onSearch={setSearch} onNavigate={setActive} onComments={setCommentRequest} onResubmit={request => { setResubmitRequest(request); setResubmitComment('') }} />
   })()

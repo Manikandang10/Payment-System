@@ -35,6 +35,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -140,6 +142,38 @@ public class AuthController {
         return Map.of("loggedOut", true);
     }
 
+    @PutMapping("/users/{id}")
+    public ResponseEntity<Map<String, Object>> updateUser(@PathVariable Long id,
+                                                          @RequestBody @Valid UpdateUserRequest input) {
+        AppUser user = users.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+        if (!user.getUsername().equals(input.username().trim())) {
+            String username = input.username().trim().toLowerCase(Locale.ROOT);
+            if (users.findByUsernameIgnoreCase(username).isPresent()) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("message", "An account with this email already exists."));
+            }
+            user.setUsername(username);
+        }
+        user.setDisplayName(input.displayName().trim());
+        if (input.password() != null && !input.password().isBlank()) {
+            user.setPassword(passwordEncoder.encode(input.password()));
+        }
+        user.setRole(input.role());
+        if (input.role() == UserRole.ADMIN) {
+            user.setEmployee(null);
+        } else if (input.employeeId() == null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Select an employee record to link to this account."));
+        } else {
+            Employee employee = employees.findById(input.employeeId())
+                    .orElseThrow(() -> new NoSuchElementException("Employee not found"));
+            user.setEmployee(employee);
+        }
+        users.save(user);
+        return ResponseEntity.ok(userMap(user));
+    }
+
     private Map<String, Object> userDetails(Authentication authentication) {
         if (authentication.getPrincipal() instanceof AppUser user) {
             Map<String, Object> result = new LinkedHashMap<>();
@@ -171,6 +205,12 @@ public class AuthController {
     public record CreateUserRequest(@NotBlank @Email String username,
                                     @NotBlank @Size(max = 100) String displayName,
                                     @NotBlank @Size(min = 10, max = 72) String password,
+                                    @jakarta.validation.constraints.NotNull UserRole role,
+                                    java.util.UUID employeeId) {}
+
+    public record UpdateUserRequest(@NotBlank @Email String username,
+                                    @NotBlank @Size(max = 100) String displayName,
+                                    @Size(min = 10, max = 72) String password,
                                     @jakarta.validation.constraints.NotNull UserRole role,
                                     java.util.UUID employeeId) {}
 }

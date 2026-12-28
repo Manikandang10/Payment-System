@@ -249,6 +249,8 @@ nav { flex: 1; }
 .login-field input { width:100%;height:46px;margin-top:8px;border:1px solid #dfe4eb;border-radius:8px;padding:0 13px;color:#263247;background:#fff;font-size:13px;outline:none; }
 .login-field input::placeholder { color:#aab1bd; }
 .login-field input:focus { border-color:#8799c2;box-shadow:0 0 0 3px #edf1fa; }
+.login-field input[aria-invalid="true"] { border-color:#c66b64; }
+.login-field-error { display:block;margin-top:8px;padding:9px 11px;border:1px solid #edc8c4;border-radius:7px;background:#fff5f3;color:#963c36;font-size:14px;font-weight:600;line-height:1.45; }
 .login-password-wrap { display:block;position:relative; }
 .login-password-wrap input { padding-right:46px; }
 .password-toggle { position:absolute;right:5px;top:13px;width:36px;height:36px;border:0;border-radius:6px;background:transparent;color:#8a93a3;display:grid;place-items:center; }
@@ -673,3 +675,189 @@ nav { flex: 1; }
   .app-shell.premium-design .top-actions .notification-button { display: grid; }
   .login-page.premium-design .login-panel { padding: 26px 20px; }
 }
+
+:root {
+  --brand-ink: #171717;
+  --brand-green: #39C95A;
+  --brand-green-soft: #EAF8ED;
+  --brand-red: #A31C1B;
+  --brand-red-soft: #FBEDEC;
+}
+
+.page-heading h1 { color: var(--brand-ink); }
+.app-shell:not(.premium-design) .metric-icon.approvals {
+  background: var(--brand-red-soft);
+  color: var(--brand-red);
+}
+.app-shell:not(.premium-design) .metric-icon.settlement {
+  background: #f0f0f0;
+  color: var(--brand-ink);
+}
+.app-shell:not(.premium-design) .activity-icon.out {
+  background: var(--brand-red-soft);
+  color: var(--brand-red);
+}
+.app-shell:not(.premium-design) .activity-icon.in { background: var(--brand-green-soft); color: #21863a; }
+.app-shell:not(.premium-design) .activity b.in { color: #21863a; }
+.app-shell:not(.premium-design) .brand-mark,
+.auth-loading .brand-mark,
+.login-page:not(.premium-design) .login-mobile-brand .brand-mark {
+  background: var(--brand-green);
+  color: var(--brand-ink);
+}
+.app-shell:not(.premium-design) .workspace-logo,
+.app-shell:not(.premium-design) .metric-icon.wallet,
+.app-shell:not(.premium-design) .metric-icon.payout {
+  background: var(--brand-green-soft);
+  color: var(--brand-ink);
+}
+.app-shell:not(.premium-design) .nav-item.active,
+.app-shell:not(.premium-design) .nav-count,
+.app-shell:not(.premium-design) .approvals-header h3 span {
+  background: var(--brand-green-soft);
+  color: var(--brand-ink);
+}
+.app-shell:not(.premium-design) .fund-button,
+.app-shell:not(.premium-design) .primary-button,
+.login-page:not(.premium-design) .login-submit {
+  background: var(--brand-green);
+  color: var(--brand-ink);
+  box-shadow: 0 3px 8px rgba(57, 201, 90, .2);
+}
+.app-shell:not(.premium-design) .fund-button:hover,
+.app-shell:not(.premium-design) .primary-button:hover,
+.login-page:not(.premium-design) .login-submit:hover {
+  background: #2fba4e;
+}
+.app-shell:not(.premium-design) .text-button,
+.app-shell:not(.premium-design) .healthy,
+.app-shell:not(.premium-design) .stage-pill.status-approved,
+.app-shell:not(.premium-design) .login-eyebrow,
+.app-shell:not(.premium-design) .theme-toggle,
+.login-page:not(.premium-design) .login-eyebrow {
+  color: #21863a;
+}
+.app-shell:not(.premium-design) .healthy i,
+.app-shell:not(.premium-design) .stage-pill.status-approved::before,
+.app-shell:not(.premium-design) .legend.paid,
+.app-shell:not(.premium-design) .paid-bar,
+.login-page:not(.premium-design) .login-story-dot {
+  background: var(--brand-green);
+}
+.app-shell:not(.premium-design) .stage-pill.status-rejected,
+.app-shell:not(.premium-design) .activity b.out,
+.app-shell:not(.premium-design) .approval-dialog-kicker.danger,
+.app-shell:not(.premium-design) .resubmit-modal-header span,
+.app-shell:not(.premium-design) .login-error,
+.app-shell:not(.premium-design) .login-field-error {
+  color: var(--brand-red);
+}
+.app-shell:not(.premium-design) .stage-pill.status-rejected::before,
+.app-shell:not(.premium-design) .notification-status-dot.status-rejected,
+.app-shell:not(.premium-design) .danger-button {
+  background: var(--brand-red);
+}
+.app-shell:not(.premium-design) .danger-button { color: #fff; }
+.app-shell:not(.premium-design) .reject-button,
+.app-shell:not(.premium-design) .comment-icon-button,
+.app-shell:not(.premium-design) .approval-comment.rejection-comment {
+  border-color: #e8c3c2;
+  background: var(--brand-red-soft);
+  color: var(--brand-red);
+}
+.login-page:not(.premium-design) .login-story {
+  background: radial-gradient(ellipse at 14% 82%, rgba(57, 201, 90, .22), transparent 42%), linear-gradient(145deg, #171717, #252b27 60%, #263b2b);
+}
+.login-page:not(.premium-design) .login-story .brand-mark {
+  background: var(--brand-green);
+  color: var(--brand-ink);
+}
+.login-page:not(.premium-design) .login-error,
+.login-page:not(.premium-design) .login-field-error { color: var(--brand-red); }
+.login-page:not(.premium-design) .login-field input[aria-invalid="true"] { border-color: var(--brand-red); }
+.app-shell:not(.premium-design) .login-field input:focus,
+.app-shell:not(.premium-design) .form-grid input:focus,
+.app-shell:not(.premium-design) .form-grid select:focus,
+.app-shell:not(.premium-design) .form-grid textarea:focus,
+.app-shell:not(.premium-design) .amount-input:focus-within,
+.login-page:not(.premium-design) .login-field input:focus {
+  border-color: var(--brand-green);
+  box-shadow: 0 0 0 3px rgba(57, 201, 90, .18);
+}
+.app-shell.premium-design {
+  --premium-ink: #171717;
+  --premium-accent: #39C95A;
+  --premium-accent-dark: #2fba4e;
+  --premium-accent-soft: #EAF8ED;
+}
+.app-shell.premium-design[data-theme='dark'] {
+  --premium-ink: #e5eee9;
+  --premium-accent: #39C95A;
+  --premium-accent-dark: #4bd66a;
+  --premium-accent-soft: #203b28;
+}
+.app-shell.premium-design .sidebar { background: #171717; }
+.app-shell.premium-design .page-heading h1 { color: var(--premium-ink); }
+.app-shell.premium-design .metric-icon.approvals {
+  background: var(--brand-red-soft);
+  color: var(--brand-red);
+}
+.app-shell.premium-design .metric-icon.settlement {
+  background: #f0f0f0;
+  color: var(--brand-ink);
+}
+.app-shell.premium-design .brand-mark,
+.app-shell.premium-design .primary-button,
+.app-shell.premium-design .fund-button,
+.app-shell.premium-design .login-submit {
+  background: var(--brand-green);
+  color: var(--brand-ink);
+}
+.app-shell.premium-design .nav-item.active {
+  background: var(--premium-accent-soft);
+  color: var(--premium-accent-dark);
+}
+.app-shell.premium-design .nav-count,
+.app-shell.premium-design .workspace-logo,
+.app-shell.premium-design .metric-icon.wallet,
+.app-shell.premium-design .metric-icon.payout {
+  background: var(--premium-accent-soft);
+  color: var(--premium-accent-dark);
+}
+.app-shell.premium-design .text-button,
+.app-shell.premium-design .login-eyebrow,
+.app-shell.premium-design .stage-pill.status-approved { color: #21863a; }
+.app-shell.premium-design .stage-pill.status-approved::before,
+.app-shell.premium-design .healthy i,
+.app-shell.premium-design .paid-bar,
+.app-shell.premium-design .legend.paid { background: var(--brand-green); }
+.app-shell.premium-design .danger-button,
+.app-shell.premium-design .stage-pill.status-rejected::before { background: var(--brand-red); }
+.app-shell.premium-design .danger-button { color: #fff; }
+.app-shell.premium-design .stage-pill.status-rejected,
+.app-shell.premium-design .approval-dialog-kicker.danger { color: var(--brand-red); }
+.app-shell.premium-design .reject-button,
+.app-shell.premium-design .comment-icon-button {
+  border-color: #e8c3c2;
+  background: var(--brand-red-soft);
+  color: var(--brand-red);
+}
+.app-shell.premium-design .login-story,
+.login-page.premium-design .login-story {
+  background: radial-gradient(ellipse at 12% 84%, rgba(57, 201, 90, .22), transparent 43%), linear-gradient(145deg, #171717, #252b27 60%, #263b2b);
+}
+.app-shell.premium-design .login-mobile-brand .brand-mark,
+.login-page.premium-design .login-mobile-brand .brand-mark { background: var(--brand-green); color: var(--brand-ink); }
+.login-page.premium-design .login-eyebrow,
+.login-page.premium-design .text-button { color: #21863a; }
+.app-shell.premium-design[data-theme='dark'] .sidebar { background: #171717; }
+.app-shell.premium-design[data-theme='dark'] .nav-item.active {
+  background: rgba(57, 201, 90, .16);
+  color: var(--brand-green);
+}
+.app-shell.premium-design[data-theme='dark'] .primary-button,
+.app-shell.premium-design[data-theme='dark'] .fund-button,
+.app-shell.premium-design[data-theme='dark'] .login-submit { color: var(--brand-ink); }
+.app-shell[data-theme='dark'] .primary-button,
+.app-shell[data-theme='dark'] .fund-button,
+.login-page.premium-design .login-submit { color: var(--brand-ink); }

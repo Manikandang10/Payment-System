@@ -4,8 +4,6 @@ import com.payflow.employee.Employee;
 import com.payflow.employee.EmployeeRepository;
 import com.payflow.organization.Organization;
 import com.payflow.organization.OrganizationRepository;
-import com.payflow.payment.PaymentRequest;
-import com.payflow.payment.PaymentRequestRepository;
 import com.payflow.wallet.Wallet;
 import com.payflow.wallet.WalletRepository;
 import java.math.BigDecimal;
@@ -19,11 +17,9 @@ public class DataSeeder implements CommandLineRunner {
     private final OrganizationRepository organizations;
     private final EmployeeRepository employees;
     private final WalletRepository wallets;
-    private final PaymentRequestRepository requests;
 
-    public DataSeeder(OrganizationRepository organizations, EmployeeRepository employees,
-                      WalletRepository wallets, PaymentRequestRepository requests) {
-        this.organizations=organizations; this.employees=employees; this.wallets=wallets; this.requests=requests;
+    public DataSeeder(OrganizationRepository organizations, EmployeeRepository employees, WalletRepository wallets) {
+        this.organizations=organizations; this.employees=employees; this.wallets=wallets;
     }
 
     @Override
@@ -35,11 +31,7 @@ public class DataSeeder implements CommandLineRunner {
         wallets.save(new Wallet(acme, new BigDecimal("1248750.00")));
 
         Employee arjun = employees.save(new Employee(acme, "Arjun Mehta", "EMP-1042", "Sales"));
-        Employee neha = employees.save(new Employee(acme, "Neha Kapoor", "EMP-1089", "Marketing"));
-        Employee rohan = employees.save(new Employee(acme, "Rohan Shah", "EMP-1124", "Engineering"));
-
-        requests.save(new PaymentRequest(acme, arjun, new BigDecimal("24500.00"), "Client visit - Bengaluru", "Sales"));
-        requests.save(new PaymentRequest(acme, neha, new BigDecimal("68000.00"), "Annual sales conference", "Marketing"));
-        requests.save(new PaymentRequest(acme, rohan, new BigDecimal("18750.00"), "Hardware equipment purchase", "Engineering"));
+        employees.save(new Employee(acme, "Neha Kapoor", "EMP-1089", "Marketing"));
+        employees.save(new Employee(acme, "Rohan Shah", "EMP-1124", "Engineering"));
     }
 }

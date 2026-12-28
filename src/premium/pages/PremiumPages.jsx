@@ -1,7 +1,7 @@
 import React from 'react'
 import {
   ArrowDownLeft, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, Check, CheckCircle2,
-  CircleDollarSign, Clock3, Download, FileClock, Filter, Plus, RefreshCw,
+  CircleDollarSign, Clock3, Download, FileClock, Filter, Paperclip, Plus, RefreshCw, Upload,
   Search, ShieldCheck, WalletCards, X,
 } from 'lucide-react'
 import { roleLabel } from '../components/PremiumShell.jsx'
@@ -30,6 +30,96 @@ function StatusTag({ value }) {
 
 function Initials({ name }) {
   return <span className="premium-user-avatar">{String(name || 'PF').split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase()}</span>
+}
+
+function isFinalSettlement(settlement) {
+  return ['VERIFIED', 'SETTLED', 'APPROVED', 'FINAL_APPROVED']
+    .includes(String(settlement.status || '').toUpperCase())
+}
+
+function SettlementDocumentLinks({ settlement, onUpload, uploading, error }) {
+  const documents = settlement.documents || []
+  const canUpload = Boolean(onUpload) && !isFinalSettlement(settlement)
+  const [dialogMode, setDialogMode] = React.useState('')
+  const [selectedFile, setSelectedFile] = React.useState(null)
+  const [uploadError, setUploadError] = React.useState('')
+  const submitUpload = async event => {
+    event.preventDefault()
+    if (!selectedFile) {
+      setUploadError('Choose a document to upload.')
+      return
+    }
+    if (selectedFile.size > 10 * 1024 * 1024) {
+      setUploadError('Documents must be 10 MB or smaller.')
+      return
+    }
+    setUploadError('')
+    try {
+      await onUpload(settlement.id, selectedFile)
+      setSelectedFile(null)
+      setDialogMode('documents')
+    } catch (failure) {
+      setUploadError(failure.message || 'Unable to upload the document. Please try again.')
+    }
+  }
+  return (
+    <>
+      <div className="settlement-documents">
+        <button type="button" className="table-icon-action settlement-document-download"
+          title="View and download claim documents" aria-label={`View and download documents for claim ${settlement.id}`}
+          onClick={() => setDialogMode('documents')}>
+          <Download size={14} />
+        </button>
+        {canUpload && <button type="button" className="table-icon-action settlement-upload-icon"
+          title="Add document" aria-label={`Add document to claim ${settlement.id}`} disabled={uploading}
+          onClick={() => { setUploadError(''); setDialogMode('upload') }}>
+          <Upload size={14} />
+        </button>}
+        {error && <small className="verification-error" role="alert">{error}</small>}
+      </div>
+      {dialogMode === 'documents' && <div className="premium-overlay" onMouseDown={event => {
+        if (event.target === event.currentTarget) setDialogMode('')
+      }}>
+        <section className="premium-dialog settlement-documents-dialog" role="dialog" aria-modal="true" aria-labelledby={`settlement-documents-title-${settlement.id}`}>
+          <header className="premium-dialog-header">
+            <span className="dialog-symbol neutral"><Download size={18} /></span>
+            <div><small>EXPENSE CLAIM · {settlement.id}</small><h2 id={`settlement-documents-title-${settlement.id}`}>Claim documents</h2></div>
+            <button type="button" className="premium-icon-button" onClick={() => setDialogMode('')} aria-label="Close documents dialog"><X size={17} /></button>
+          </header>
+          {!documents.length ? <div className="premium-empty-state settlement-documents-empty"><Paperclip size={21} /><strong>No documents uploaded</strong><span>Documents attached to this claim will appear here.</span></div> :
+            <div className="settlement-document-list">{documents.map(document => <div className="settlement-document-row" key={document.id}>
+              <span className="settlement-document-symbol"><Paperclip size={16} /></span>
+              <span className="settlement-document-details"><strong title={document.fileName}>{document.fileName}</strong><small>{document.uploadedBy || 'Uploaded'}{document.uploadedAt ? ` · ${new Date(document.uploadedAt).toLocaleString()}` : ''}</small></span>
+              <a className="table-icon-action settlement-row-download" href={`/api/settlements/${settlement.id}/documents/${document.id}`} download={document.fileName}
+                title={`Download ${document.fileName}`} aria-label={`Download ${document.fileName}`}><Download size={14} /></a>
+            </div>)}</div>}
+        </section>
+      </div>}
+      {dialogMode === 'upload' && <div className="premium-overlay" onMouseDown={event => {
+        if (event.target === event.currentTarget && !uploading) setDialogMode('')
+      }}>
+        <form className="premium-dialog" onSubmit={submitUpload} role="dialog" aria-modal="true" aria-labelledby={`settlement-upload-title-${settlement.id}`}>
+          <header className="premium-dialog-header">
+            <span className="dialog-symbol neutral"><Upload size={18} /></span>
+            <div><small>SETTLEMENT · {settlement.id}</small><h2 id={`settlement-upload-title-${settlement.id}`}>Add a document</h2></div>
+            <button type="button" className="premium-icon-button" onClick={() => setDialogMode('')} disabled={uploading} aria-label="Close upload dialog"><X size={17} /></button>
+          </header>
+          <label className="premium-field"><span>Supporting document <em>PDF, JPG, PNG · up to 10 MB</em></span>
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required disabled={uploading}
+              onChange={event => { setSelectedFile(event.target.files?.[0] || null); setUploadError('') }} />
+          </label>
+          {selectedFile && <p className="settlement-selected-file"><Paperclip size={13} />{selectedFile.name}</p>}
+          {uploadError && <p className="premium-form-error" role="alert">{uploadError}</p>}
+          <footer className="premium-dialog-actions">
+            <button type="button" className="premium-button button-quiet" onClick={() => setDialogMode('')} disabled={uploading}>Cancel</button>
+            <button type="submit" className="premium-button button-primary" disabled={uploading || !selectedFile}>
+              {uploading ? 'Uploading…' : 'Upload document'}
+            </button>
+          </footer>
+        </form>
+      </div>}
+    </>
+  )
 }
 
 function RequestTable({ requests, onComments, onApprove, onReject, onResubmit, showActions = false, history = false }) {
@@ -97,7 +187,7 @@ export function DashboardPage({ user, dashboard, requests, onNavigate, onComment
             <div className="workflow-stat"><span className="workflow-dot dot-approved" /><span>Approved</span><b>{approvedCount}</b></div>
           </div>
           <div className="workflow-bars" aria-label="Request counts by workflow stage">
-            {[['Manager review', managerCount, '#73a98c'], ['Finance review', financeCount, '#c6a86f'], ['Approved', approvedCount, '#617fa6']].map(([label, count, color]) => (
+            {[['Manager review', managerCount, '#171717'], ['Finance review', financeCount, '#A31C1B'], ['Approved', approvedCount, '#39C95A']].map(([label, count, color]) => (
               <div className="workflow-bar-row" key={label}><span>{label}</span><div className="workflow-bar-track"><i style={{ width: `${Math.min(100, Math.max(count > 0 ? 8 : 0, count / Math.max(1, requests.length) * 100))}%`, background: color }} /></div><b>{count}</b></div>
             ))}
           </div>
@@ -419,8 +509,7 @@ export function EmployeesPage({ employees, canCreate, onCreate }) {
   const [error, setError] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   const submit = async event => {
-    event.preventDefault()
-    setBusy(true); setError('')
+    event.preventDefault(); setBusy(true); setError('')
     try { await onCreate(form); setForm({ name: '', employeeCode: '', department: 'Finance' }); setShowForm(false) }
     catch (failure) { setError(failure.message) }
     finally { setBusy(false) }
@@ -435,21 +524,59 @@ export function EmployeesPage({ employees, canCreate, onCreate }) {
           <label className="premium-field"><span>Employee code</span><input required value={form.employeeCode} onChange={event => setForm({ ...form, employeeCode: event.target.value })} /></label>
           <label className="premium-field"><span>Department</span><input required value={form.department} onChange={event => setForm({ ...form, department: event.target.value })} /></label>
           {error && <p className="premium-form-error" role="alert">{error}</p>}
-          <div className="inline-form-actions"><button className="premium-button button-quiet" type="button" onClick={() => setShowForm(false)}>Cancel</button><button className="premium-button button-primary" disabled={busy}>{busy ? 'Creating…' : 'Create employee'}</button></div>
+          <div className="inline-form-actions"><button type="button" className="premium-button button-quiet" onClick={() => setShowForm(false)}>Cancel</button><button className="premium-button button-primary" disabled={busy}>{busy ? 'Creating…' : 'Create employee'}</button></div>
         </form>}
         <div className="admin-people-list">{employees.map(employee => <div className="admin-person" key={employee.id}><Initials name={employee.name} /><span><strong>{employee.name}</strong><small>{employee.employeeCode}</small></span><span className="role-pill">{employee.department || 'Employee'}</span><small>{employee.bankStatus || 'Profile active'}</small></div>)}</div>
       </section>
     </>
   )
-}
-
-export function SettlementsPage({ settlements, requests, onCreate, onVerify, canVerify, busy }) {
+}export function UserMasterPage({ users, employees, onCreate, onUpdate }) {
+  const [showForm, setShowForm] = React.useState(false)
+  const [editingId, setEditingId] = React.useState(null)
+  const emptyForm = { username: '', displayName: '', password: '', role: 'FINANCE', employeeId: '' }
+  const [form, setForm] = React.useState(emptyForm)
+  const [error, setError] = React.useState('')
+  const [busy, setBusy] = React.useState(false)
+  const openCreate = () => { setEditingId(null); setForm(emptyForm); setError(''); setShowForm(true) }
+  const openEdit = account => { setEditingId(account.id); setForm({ username: account.username || '', displayName: account.displayName || '', password: '', role: account.role || 'FINANCE', employeeId: account.employeeId ? String(account.employeeId) : '' }); setError(''); setShowForm(true) }
+  const closeForm = () => { setShowForm(false); setEditingId(null); setError('') }
+  const submit = async event => {
+    event.preventDefault(); setBusy(true); setError('')
+    try {
+      const payload = { username: form.username.trim(), displayName: form.displayName.trim(), role: form.role, employeeId: form.role === 'ADMIN' ? null : form.employeeId || null }
+      if (form.password) payload.password = form.password
+      if (editingId) await onUpdate(editingId, payload)
+      else await onCreate({ ...payload, password: form.password })
+      closeForm()
+    } catch (failure) { setError(failure.message || 'Unable to save user') } finally { setBusy(false) }
+  }
+  return (
+    <>
+      <PageHeading eyebrow="PEOPLE & ACCESS" title="User Master" description="Create, update, and manage workspace user accounts." actions={<button type="button" className="premium-button button-primary" onClick={openCreate}><Plus size={15} /> Add user</button>} />
+      <section className="premium-card">
+        <div className="table-toolbar"><div className="table-title"><strong>User accounts</strong><span>{users.length} users</span></div></div>
+        {showForm && <form className="inline-admin-form" onSubmit={submit}>
+          <label className="premium-field"><span>Full name</span><input required value={form.displayName} onChange={event => setForm({ ...form, displayName: event.target.value })} /></label>
+          <label className="premium-field"><span>Work email</span><input required type="email" value={form.username} onChange={event => setForm({ ...form, username: event.target.value })} /></label>
+          <label className="premium-field"><span>{editingId ? 'New password (optional)' : 'Temporary password'}</span><input type="password" required={!editingId} minLength={10} maxLength={72} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} /></label>
+          <label className="premium-field"><span>Role</span><PremiumSelect value={form.role} onChange={event => setForm({ ...form, role: event.target.value, employeeId: '' })}><option value="FINANCE">Finance</option><option value="MANAGER">Manager</option><option value="EMPLOYEE">Employee</option><option value="ADMIN">Administrator</option></PremiumSelect></label>
+          {form.role !== 'ADMIN' && <label className="premium-field"><span>Employee record</span><PremiumSelect required value={form.employeeId} onChange={event => setForm({ ...form, employeeId: event.target.value })}><option value="">Choose employee</option>{employees.map(employee => <option value={employee.id} key={employee.id}>{employee.name} · {employee.employeeCode}</option>)}</PremiumSelect></label>}
+          {error && <p className="premium-form-error" role="alert">{error}</p>}
+          <div className="inline-form-actions"><button type="button" className="premium-button button-quiet" onClick={closeForm}>Cancel</button><button className="premium-button button-primary" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Update user' : 'Create user'}</button></div>
+        </form>}
+        <div className="admin-people-list">{users.map(account => <div className="admin-person user-master-row" key={account.id}><Initials name={account.displayName} /><span><strong>{account.displayName}</strong><small>{account.username}</small></span><span className="role-pill">{roleLabel(account.role)}</span><small>{account.employeeName || 'Workspace access'}</small><button type="button" className="premium-button button-outline button-small" onClick={() => openEdit(account)}>Edit</button></div>)}</div>
+      </section>
+    </>
+  )
+}export function SettlementsPage({ settlements, requests, onCreate, onVerify, onUploadDocument, canVerify, canAddDocuments, busy }) {
   const approved = requests.filter(request => request.status === 'APPROVED')
   const [selectedRequest, setSelectedRequest] = React.useState('')
   const [actualAmount, setActualAmount] = React.useState('')
   const [error, setError] = React.useState('')
   const [verifyingId, setVerifyingId] = React.useState('')
   const [verificationErrors, setVerificationErrors] = React.useState({})
+  const [uploadingId, setUploadingId] = React.useState('')
+  const [documentErrors, setDocumentErrors] = React.useState({})
   const submit = async event => {
     event.preventDefault()
     if (!selectedRequest || actualAmount.trim() === '' || !Number.isFinite(Number(actualAmount)) || Number(actualAmount) < 0) { setError('Select an approved request and enter a valid settlement amount.'); return }
@@ -471,6 +598,18 @@ export function SettlementsPage({ settlements, requests, onCreate, onVerify, can
       setVerifyingId('')
     }
   }
+  const uploadDocument = async (settlementId, file) => {
+    setUploadingId(String(settlementId))
+    setDocumentErrors(current => ({ ...current, [settlementId]: '' }))
+    try {
+      await onUploadDocument(settlementId, file)
+    } catch (failure) {
+      setDocumentErrors(current => ({ ...current, [settlementId]: failure.message || 'Unable to upload document.' }))
+      throw failure
+    } finally {
+      setUploadingId('')
+    }
+  }
   return (
     <>
       <PageHeading eyebrow="EXPENSE RECONCILIATION" title="Settlements" description="Reconcile approved advances and record verified wallet debits." />
@@ -486,7 +625,7 @@ export function SettlementsPage({ settlements, requests, onCreate, onVerify, can
             {settlements.map(settlement => {
               const request = settlement.request || {}
               const settled = String(settlement.status).toLowerCase() === 'verified' || String(settlement.status).toLowerCase() === 'settled'
-              return <tr key={settlement.id}><td><span className="request-purpose">{request.purpose || 'Expense settlement'}</span><small className="request-id">{request.id || settlement.id}</small></td><td><span className="employee-table-cell"><Initials name={request.employeeName} /><strong>{request.employeeName || 'Employee'}</strong></span></td><td className="amount-cell">{money(request.amount)}</td><td className="amount-cell">{money(settlement.actualAmount)}</td><td className="muted-cell">{settlement.submittedAt ? new Date(settlement.submittedAt).toLocaleDateString() : '—'}</td><td><StatusTag value={settlement.status} /></td><td>{settled ? <span className="history-indicator"><Check size={13} /> Verified</span> : canVerify ? <><button type="button" className="premium-button button-small button-primary" onClick={() => verify(settlement.id)} disabled={busy || verifyingId !== ''}>{verifyingId === String(settlement.id) ? <><RefreshCw size={13} className="verification-spinner" /> Verifying…</> : 'Verify'}</button>{verificationErrors[settlement.id] && <small className="verification-error" role="alert">{verificationErrors[settlement.id]}</small>}</> : <span className="history-indicator"><Clock3 size={13} /> Finance verification required</span>}</td></tr>
+              return <tr key={settlement.id}><td><span className="request-purpose">{request.purpose || 'Expense settlement'}</span><small className="request-id">{request.id || settlement.id}</small></td><td><span className="employee-table-cell"><Initials name={request.employeeName} /><strong>{request.employeeName || 'Employee'}</strong></span></td><td className="amount-cell">{money(request.amount)}</td><td className="amount-cell">{money(settlement.actualAmount)}</td><td className="muted-cell">{settlement.submittedAt ? new Date(settlement.submittedAt).toLocaleDateString() : '—'}</td><td><StatusTag value={settlement.status} /></td><td><SettlementDocumentLinks settlement={settlement} onUpload={canAddDocuments ? uploadDocument : undefined} uploading={uploadingId === String(settlement.id)} error={documentErrors[settlement.id]} />{settled ? <span className="history-indicator"><Check size={13} /> Verified</span> : canVerify ? <><button type="button" className="premium-button button-small button-primary" onClick={() => verify(settlement.id)} disabled={busy || verifyingId !== ''}>{verifyingId === String(settlement.id) ? <><RefreshCw size={13} className="verification-spinner" /> Verifying…</> : 'Verify'}</button>{verificationErrors[settlement.id] && <small className="verification-error" role="alert">{verificationErrors[settlement.id]}</small>}</> : <span className="history-indicator"><Clock3 size={13} /> Finance verification required</span>}</td></tr>
             })}
           </tbody></table></div>}
       </section>
@@ -494,10 +633,15 @@ export function SettlementsPage({ settlements, requests, onCreate, onVerify, can
   )
 }
 
-export function MyExpenseClaimsPage({ user, requests, settlements, onCreate, busy }) {
+export function MyExpenseClaimsPage({ user, requests, settlements, onCreate, onUploadDocument, busy }) {
   const [selectedRequest, setSelectedRequest] = React.useState('')
   const [actualAmount, setActualAmount] = React.useState('')
+  const [file, setFile] = React.useState(null)
+  const [uploadDialogOpen, setUploadDialogOpen] = React.useState(false)
+  const [draftFile, setDraftFile] = React.useState(null)
   const [error, setError] = React.useState('')
+  const [uploadingId, setUploadingId] = React.useState('')
+  const [documentErrors, setDocumentErrors] = React.useState({})
   const employeeRequests = requests.filter(request =>
     String(request.employeeId) === String(user.employeeId))
   const claimedRequestIds = new Set(settlements.map(settlement => String(settlement.request?.id)))
@@ -510,21 +654,67 @@ export function MyExpenseClaimsPage({ user, requests, settlements, onCreate, bus
       setError('Select an approved advance and enter a valid expense amount.')
       return
     }
+    if (!file) {
+      setError('Upload a supporting document before submitting the claim.')
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Documents must be 10 MB or smaller.')
+      return
+    }
     setError('')
-    await onCreate({ requestId: selectedRequest, actualAmount: Number(actualAmount) })
-    setSelectedRequest('')
-    setActualAmount('')
+    try {
+      await onCreate({ requestId: selectedRequest, actualAmount: Number(actualAmount), file })
+      setSelectedRequest('')
+      setActualAmount('')
+      setFile(null)
+      setDraftFile(null)
+    } catch (failure) {
+      setError(failure.message || 'Unable to submit the claim. Please try again.')
+    }
+  }
+
+  const downloadFile = selectedFile => {
+    if (!selectedFile) return
+    const url = URL.createObjectURL(selectedFile)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = selectedFile.name
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const uploadDocument = async (settlementId, selectedDocument) => {
+    setUploadingId(String(settlementId))
+    setDocumentErrors(current => ({ ...current, [settlementId]: '' }))
+    try {
+      await onUploadDocument(settlementId, selectedDocument)
+    } catch (failure) {
+      setDocumentErrors(current => ({ ...current, [settlementId]: failure.message || 'Unable to upload document.' }))
+      throw failure
+    } finally {
+      setUploadingId('')
+    }
   }
 
   return (
     <>
       <PageHeading eyebrow="EMPLOYEE FINANCE" title="My expense claims" description="Submit actual expenses against your approved advances and follow their verification status." />
       {!user.employeeId && <div className="premium-page-error" role="alert"><ShieldCheck size={16} /><span>Your account is not linked to an employee record. Contact your administrator to enable personal claims.</span></div>}
-      {eligibleRequests.length > 0 && <form className="premium-card settlement-form" onSubmit={submit}>
+      {eligibleRequests.length > 0 && <form className="premium-card settlement-form my-expense-claim-form" onSubmit={submit}>
         <div className="table-title"><strong>Submit an expense claim</strong><span>Only your finally approved advances are eligible.</span></div>
         <div className="settlement-fields">
           <label className="premium-field"><span>Approved advance</span><PremiumSelect value={selectedRequest} onChange={event => setSelectedRequest(event.target.value)} required><option value="">Select an advance</option>{eligibleRequests.map(request => <option key={request.id} value={request.id}>{request.purpose} · {request.id} · {money(request.amount)}</option>)}</PremiumSelect></label>
           <label className="premium-field"><span>Actual expense</span><div className="premium-amount-input"><span>₹</span><input type="number" min="0" step="0.01" value={actualAmount} onChange={event => setActualAmount(event.target.value)} placeholder="0.00" required /></div></label>
+          <div className="premium-field claim-document-field"><span>Supporting document <em>Required · PDF, JPG, PNG · up to 10 MB</em></span>
+            <div className="claim-document-actions">
+              <button type="button" className="table-icon-action" title="Upload supporting document" aria-label="Upload supporting document" disabled={busy}
+                onClick={() => { setDraftFile(file); setUploadDialogOpen(true) }}><Upload size={15} /></button>
+              <button type="button" className="table-icon-action" title={file ? `Download ${file.name}` : 'Select a document to enable download'} aria-label="Download selected document" disabled={!file}
+                onClick={() => downloadFile(file)}><Download size={15} /></button>
+              <span className="claim-document-name">{file?.name || 'No document selected'}</span>
+            </div>
+          </div>
           <button type="submit" className="premium-button button-primary" disabled={busy || !user.employeeId}>{busy ? 'Submitting…' : 'Submit claim'}</button>
         </div>
         {error && <p className="premium-form-error" role="alert">{error}</p>}
@@ -538,10 +728,36 @@ export function MyExpenseClaimsPage({ user, requests, settlements, onCreate, bus
               <td className="amount-cell">{money(settlement.request?.amount)}</td>
               <td className="amount-cell">{money(settlement.actualAmount)}</td>
               <td className="muted-cell">{settlement.submittedAt ? new Date(settlement.submittedAt).toLocaleDateString() : '—'}</td>
-              <td><StatusTag value={settlement.status} /></td>
+              <td><StatusTag value={settlement.status} /><SettlementDocumentLinks settlement={settlement} onUpload={uploadDocument}
+                uploading={uploadingId === String(settlement.id)} error={documentErrors[settlement.id]} /></td>
             </tr>)}
           </tbody></table></div>}
       </section>
+      {uploadDialogOpen && <div className="premium-overlay" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setUploadDialogOpen(false) }}>
+        <form className="premium-dialog" onSubmit={event => {
+          event.preventDefault()
+          if (!draftFile) return
+          setFile(draftFile)
+          setError('')
+          setUploadDialogOpen(false)
+        }} role="dialog" aria-modal="true" aria-labelledby="claim-upload-title">
+          <header className="premium-dialog-header">
+            <span className="dialog-symbol neutral"><Upload size={18} /></span>
+            <div><small>EXPENSE CLAIM</small><h2 id="claim-upload-title">Upload supporting document</h2></div>
+            <button type="button" className="premium-icon-button" onClick={() => setUploadDialogOpen(false)} disabled={busy} aria-label="Close upload dialog"><X size={17} /></button>
+          </header>
+          <label className="premium-field"><span>Choose a document <em>PDF, JPG, PNG · up to 10 MB</em></span>
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required disabled={busy}
+              onChange={event => setDraftFile(event.target.files?.[0] || null)} />
+          </label>
+          {draftFile && <p className="settlement-selected-file"><Paperclip size={13} />{draftFile.name}</p>}
+          <p className="claim-upload-note">The document will be uploaded with your claim when you submit it.</p>
+          <footer className="premium-dialog-actions">
+            <button type="button" className="premium-button button-quiet" onClick={() => setUploadDialogOpen(false)} disabled={busy}>Cancel</button>
+            <button type="submit" className="premium-button button-primary" disabled={busy || !draftFile}>Attach document</button>
+          </footer>
+        </form>
+      </div>}
     </>
   )
 }

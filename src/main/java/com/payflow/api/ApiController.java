@@ -11,6 +11,9 @@ import com.payflow.payment.ApprovalComment;
 import com.payflow.payment.ApprovalCommentRepository;
 import com.payflow.settlement.ExpenseSettlement;
 import com.payflow.settlement.ExpenseSettlementRepository;
+import com.payflow.settlement.SettlementDocument;
+import com.payflow.settlement.SettlementDocumentRepository;
+import com.payflow.settlement.SettlementDocumentStorage;
 import com.payflow.wallet.Wallet;
 import com.payflow.wallet.WalletRepository;
 import com.payflow.wallet.EmployeeWallet;
@@ -33,10 +36,14 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ContentDisposition;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api")
@@ -49,6 +56,8 @@ public class ApiController {
     private final PaymentRequestRepository requests;
     private final ApprovalCommentRepository approvalComments;
     private final ExpenseSettlementRepository settlements;
+    private final SettlementDocumentRepository settlementDocuments;
+    private final SettlementDocumentStorage settlementDocumentStorage;
     private final NotificationRepository notifications;
     private final NotificationService notificationService;
     private final QrCodeService qrCodes;
@@ -58,12 +67,14 @@ public class ApiController {
                          WalletRepository wallets, EmployeeWalletRepository employeeWallets,
                          EmployeeWalletTransactionRepository employeeWalletTransactions, PaymentRequestRepository requests,
                          ApprovalCommentRepository approvalComments, ExpenseSettlementRepository settlements,
+                         SettlementDocumentRepository settlementDocuments, SettlementDocumentStorage settlementDocumentStorage,
                          NotificationRepository notifications, NotificationService notificationService,
                          QrCodeService qrCodes,
                          @Value("${payflow.approval.finance-threshold:10000}") BigDecimal financeApprovalThreshold) {
         this.organizations=organizations; this.employees=employees; this.wallets=wallets;
         this.employeeWallets=employeeWallets; this.employeeWalletTransactions=employeeWalletTransactions;
         this.requests=requests; this.approvalComments=approvalComments; this.settlements=settlements;
+        this.settlementDocuments=settlementDocuments; this.settlementDocumentStorage=settlementDocumentStorage;
         this.notifications=notifications; this.notificationService=notificationService;
         this.qrCodes=qrCodes;
         this.financeApprovalThreshold=financeApprovalThreshold;
@@ -411,7 +422,15 @@ public class ApiController {
     }
 
     @GetMapping("/settlements")
-    public List<ExpenseSettlement> settlementList() { return settlements.findAll(); }
+    @Transactional
+    public List<Map<String,Object>> settlementList() {
+        UUID organizationId = organization().getId();
+        return settlements.findAll().stream()
+                .filter(settlement -> settlement.getRequest().getOrganization().getId().equals(organizationId))
+                .sorted(Comparator.comparing(ExpenseSettlement::getSubmittedAt).reversed())
+                .map(this::settlementMap)
+                .toList();
+    }
 
     @GetMapping("/settlements/mine")
     @Transactional
@@ -426,10 +445,15 @@ public class ApiController {
 
     @PostMapping("/settlements/mine")
     @Transactional
-    public ResponseEntity<?> submitMySettlement(@RequestBody @Valid SettlementRequest input,
+    public ResponseEntity<?> submitMySettlement(@RequestParam UUID requestId,
+                                                 @RequestParam @jakarta.validation.constraints.DecimalMin("0.00") BigDecimal actualAmount,
+                                                 @RequestPart("file") MultipartFile file,
                                                  Authentication authentication) {
+        if (actualAmount.signum() < 0) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Expense amount cannot be negative."));
+        }
         Employee employee = currentEmployee(authentication);
-        PaymentRequest request = requests.findById(input.requestId())
+        PaymentRequest request = requests.findById(requestId)
                 .orElseThrow(() -> new NoSuchElementException("Payment request not found"));
         if (!request.getEmployee().getId().equals(employee.getId())) {
             return ResponseEntity.status(403).body(Map.of("message", "You can only submit a claim for your own approved request."));
@@ -440,8 +464,16 @@ public class ApiController {
         if (settlements.existsByRequest_Id(request.getId())) {
             return ResponseEntity.status(409).body(Map.of("message", "An expense claim already exists for this request."));
         }
-        return ResponseEntity.status(201)
-                .body(settlementMap(settlements.save(new ExpenseSettlement(request, input.actualAmount()))));
+        SettlementDocumentStorage.StoredFile storedFile = settlementDocumentStorage.store(file);
+        try {
+            ExpenseSettlement settlement = settlements.save(new ExpenseSettlement(request, actualAmount));
+            settlementDocuments.save(new SettlementDocument(settlement, storedFile.fileName(), storedFile.storageName(),
+                    storedFile.contentType(), storedFile.size(), currentUser(authentication).getDisplayName()));
+            return ResponseEntity.status(201).body(settlementMap(settlement));
+        } catch (RuntimeException exception) {
+            settlementDocumentStorage.delete(storedFile.storageName());
+            throw exception;
+        }
     }
 
     @PostMapping("/settlements")
@@ -457,6 +489,72 @@ public class ApiController {
         map.put("actualAmount", settlement.getActualAmount());
         map.put("status", settlement.getStatus());
         map.put("submittedAt", settlement.getSubmittedAt());
+        map.put("documents", settlementDocuments.findBySettlement_IdOrderByUploadedAtAsc(settlement.getId())
+                .stream().map(this::settlementDocumentMap).toList());
+        return map;
+    }
+
+    @PostMapping("/settlements/{id}/documents")
+    @Transactional
+    public ResponseEntity<?> addSettlementDocument(@PathVariable UUID id, @RequestPart("file") MultipartFile file,
+                                                   Authentication authentication) {
+        ExpenseSettlement settlement = findAccessibleSettlement(id, authentication);
+        if (!"SUBMITTED".equals(settlement.getStatus())) {
+            return ResponseEntity.status(409).body(Map.of("message", "Documents cannot be added after this claim is finally approved."));
+        }
+        SettlementDocumentStorage.StoredFile storedFile = settlementDocumentStorage.store(file);
+        try {
+            SettlementDocument document = settlementDocuments.save(new SettlementDocument(settlement,
+                    storedFile.fileName(), storedFile.storageName(), storedFile.contentType(), storedFile.size(),
+                    currentUser(authentication).getDisplayName()));
+            return ResponseEntity.status(201).body(settlementDocumentMap(document));
+        } catch (RuntimeException exception) {
+            settlementDocumentStorage.delete(storedFile.storageName());
+            throw exception;
+        }
+    }
+
+    @GetMapping("/settlements/{settlementId}/documents/{documentId}")
+    @Transactional
+    public ResponseEntity<byte[]> downloadSettlementDocument(@PathVariable UUID settlementId,
+                                                              @PathVariable UUID documentId,
+                                                              Authentication authentication) {
+        findAccessibleSettlement(settlementId, authentication);
+        SettlementDocument document = settlementDocuments.findByIdAndSettlement_Id(documentId, settlementId)
+                .orElseThrow(() -> new NoSuchElementException("Settlement document not found"));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(document.getContentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(document.getFileName()).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(settlementDocumentStorage.read(document.getStorageName()));
+    }
+
+    private ExpenseSettlement findAccessibleSettlement(UUID id, Authentication authentication) {
+        ExpenseSettlement settlement = settlements.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Settlement not found"));
+        if (!settlement.getRequest().getOrganization().getId().equals(organization().getId())) {
+            throw new NoSuchElementException("Settlement not found");
+        }
+        UserRole role = userRole(authentication);
+        boolean canReview = role == UserRole.ADMIN || role == UserRole.FINANCE || role == UserRole.MANAGER;
+        AppUser user = currentUser(authentication);
+        boolean isOwner = user.getEmployee() != null
+                && settlement.getRequest().getEmployee().getId().equals(user.getEmployee().getId());
+        if (!canReview && !isOwner) {
+            throw new AccessDeniedException("You cannot access documents for this settlement.");
+        }
+        return settlement;
+    }
+
+    private Map<String,Object> settlementDocumentMap(SettlementDocument document) {
+        Map<String,Object> map = new LinkedHashMap<>();
+        map.put("id", document.getId());
+        map.put("fileName", document.getFileName());
+        map.put("contentType", document.getContentType());
+        map.put("size", document.getSize());
+        map.put("uploadedBy", document.getUploadedBy());
+        map.put("uploadedAt", document.getUploadedAt());
         return map;
     }
 

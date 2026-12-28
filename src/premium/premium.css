@@ -447,6 +447,35 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .settlement-fields { display: grid; grid-template-columns: minmax(180px,1.5fr) minmax(130px,.8fr) auto; align-items: end; gap: 12px; padding: 0 20px; }
 .settlement-fields .premium-field { margin: 0; }
 .settlement-fields > button { margin-bottom: 0; }
+.my-expense-claim-form .settlement-fields { grid-template-columns: minmax(180px,1.3fr) minmax(130px,.7fr) minmax(220px,1.2fr) auto; }
+.settlement-fields .premium-field input[type="file"] { min-height: 38px; padding: 8px; border: 1px dashed #cbd8ce; background: #f9fbf9; color: #64746a; font-size: 9px; }
+.my-expense-claim-form .settlement-fields > button { margin-bottom: 0; }
+.settlement-documents { display: flex; min-width: 70px; align-items: center; gap: 6px; flex-wrap: wrap; }
+.settlement-upload-icon { width: 28px; height: 28px; }
+.settlement-document-download { width: 28px; height: 28px; }
+.settlement-documents-dialog { width: min(560px,100%); }
+.settlement-document-list { display: grid; max-height: min(440px,55vh); gap: 8px; overflow-y: auto; padding: 2px 1px; }
+.settlement-document-row { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e7ece8; border-radius: 9px; background: #fafbfa; }
+.settlement-document-symbol { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border-radius: 9px; background: #eaf2ed; color: #47735c; }
+.settlement-document-details { display: grid; min-width: 0; flex: 1; gap: 4px; }
+.settlement-document-details strong { overflow: hidden; color: #34453d; font-size: 9.5px; text-overflow: ellipsis; white-space: nowrap; }
+.settlement-document-details small { color: #89968e; font-size: 8px; }
+.settlement-row-download { flex: 0 0 29px; text-decoration: none; }
+.settlement-documents-empty { min-height: 135px; }
+.claim-document-field { min-width: 0; }
+.claim-document-actions { display: flex; min-height: 38px; align-items: center; gap: 7px; }
+.claim-document-actions .table-icon-action { flex: 0 0 30px; }
+.claim-document-name { min-width: 0; overflow: hidden; color: #78857e; font-size: 8.5px; text-overflow: ellipsis; white-space: nowrap; }
+.claim-upload-note { margin: 0; color: #89968e; font-size: 9px; line-height: 1.5; }
+.settlement-selected-file { display: flex; align-items: center; gap: 7px; margin: -4px 0 12px; color: #64746a; font-size: 9px; overflow-wrap: anywhere; }
+.settlement-selected-file svg { flex: 0 0 auto; color: #347347; }
+:root[data-premium-theme="dark"] .settlement-fields .premium-field input[type="file"] { border-color: #46564e; background: #18251f; color: #bdc9c1; }
+:root[data-premium-theme="dark"] .settlement-document-row { border-color: #34434e; background: #19242d; }
+:root[data-premium-theme="dark"] .settlement-document-symbol { background: #20372d; color: #9ac9a5; }
+:root[data-premium-theme="dark"] .settlement-document-details strong { color: #dce5e9; }
+:root[data-premium-theme="dark"] .settlement-selected-file { color: #bdc9c1; }
+:root[data-premium-theme="dark"] .claim-document-name,
+:root[data-premium-theme="dark"] .claim-upload-note { color: #aab8b0; }
 .manager-wallet-overview { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .manager-wallet-row { cursor: pointer; }
 .manager-wallet-row:hover { background: #f1f6f2!important; }
@@ -481,6 +510,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .login-intro { margin: 0 0 25px; color: #849087; font-size: 10px; }
 .premium-login-form .premium-field { margin-bottom: 16px; }
 .premium-login-form .premium-field input { min-height: 43px; }
+.premium-login-field-error { display: block; margin-top: 8px; padding: 9px 11px; border: 1px solid #edc8c4; border-radius: 7px; background: #fff5f3; color: #963c36; font-size: 13px; font-weight: 600; line-height: 1.45; }
+.premium-login-form .premium-field input[aria-invalid="true"] { border-color: #c67b73; }
 .login-submit { width: 100%; min-height: 42px; margin-top: 7px; }
 .login-contact { margin: 18px 0 0; padding: 11px; border: 1px solid #e7ece8; border-radius: 8px; background: #f8faf8; color: #7c8980; font-size: 8.5px; text-align: center; }
 .login-protection { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 24px; color: #929d96; font-size: 8.5px; }
@@ -904,6 +935,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 :root[data-premium-theme="dark"] .premium-login-footer { color: #a2afb2; }
 :root[data-premium-theme="dark"] .premium-login-footer a { color: #b0ceb6; }
 :root[data-premium-theme="dark"] .premium-login-error { border-color: #67413c; background: #302221; color: #e5a69c; }
+:root[data-premium-theme="dark"] .premium-login-field-error { border-color: #67413c; background: #302221; color: #f0aaa0; }
 :root[data-premium-theme="dark"] .premium-auth-loading { background: #0c131b; }
 :root[data-premium-theme="dark"] .qr-scanner-heading h1 { color: #edf2f4; }
 :root[data-premium-theme="dark"] .qr-scanner-heading p { color: #a4b1b5; }
@@ -935,3 +967,149 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 :root[data-premium-theme="dark"] .premium-notification-row,
 :root[data-premium-theme="dark"] .premium-button,
 :root[data-premium-theme="dark"] .premium-theme-toggle { transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease; }
+
+:root {
+  --premium-brand-ink: #171717;
+  --premium-brand-green: #39C95A;
+  --premium-brand-green-soft: #EAF8ED;
+  --premium-brand-red: #A31C1B;
+  --premium-brand-red-soft: #FBEDEC;
+}
+
+.premium-frame { color: var(--premium-brand-ink); }
+.premium-page-heading h1,
+.card-heading h2,
+.metric-value,
+.table-title strong,
+.premium-login-form h2,
+.qr-scanner-heading h1 { color: var(--premium-brand-ink); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline-color: rgba(57, 201, 90, .62);
+}
+.premium-sidebar { background: var(--premium-brand-ink); }
+.premium-brand-mark,
+.organization-monogram {
+  background: var(--premium-brand-green);
+  color: var(--premium-brand-ink);
+}
+.premium-nav-link.is-active {
+  background: rgba(57, 201, 90, .14);
+  color: var(--premium-brand-green);
+  box-shadow: inset 2px 0 var(--premium-brand-green);
+}
+.premium-frame.sidebar-collapsed .premium-nav-link.is-active { box-shadow: inset 2px 0 var(--premium-brand-green); }
+.premium-nav-count { background: rgba(57, 201, 90, .2); color: var(--premium-brand-green); }
+.button-primary {
+  background: var(--premium-brand-green);
+  color: var(--premium-brand-ink);
+  box-shadow: 0 3px 8px rgba(57, 201, 90, .2);
+}
+.button-primary:hover { background: #2fba4e; }
+.button-danger { background: var(--premium-brand-red); }
+.button-danger:hover { background: #861817; }
+.text-link,
+.premium-select-option.is-selected,
+.premium-select-option > svg,
+.setting-row a,
+.manager-wallet-open { color: #21863a; }
+.premium-status.status-approved { color: #21863a; }
+.premium-status.status-approved i,
+.premium-secure-indicator i,
+.data-refresh i,
+.access-assurance i,
+.active-state i,
+.dot-approved,
+.stage-progress i,
+.transaction-type-icon.credit { background: var(--premium-brand-green); }
+.dot-manager,
+.transaction-amount.credit { color: #21863a; }
+.dot-manager { background: var(--premium-brand-ink); }
+.dot-finance { background: var(--premium-brand-red); }
+.premium-metric-card .tone-gold { background: #f0f0f0; color: var(--premium-brand-ink); }
+.premium-metric-card .tone-blue { background: var(--premium-brand-green-soft); color: #21863a; }
+.premium-metric-card .tone-rose { background: var(--premium-brand-red-soft); color: var(--premium-brand-red); }
+.premium-metric-card .tone-green { background: var(--premium-brand-green-soft); color: #21863a; }
+.premium-metric-card .tone-gold,
+.premium-metric-card .tone-blue,
+.premium-metric-card .tone-rose,
+.premium-metric-card .tone-green { border-radius: 9px; }
+.premium-status.status-rejected,
+.premium-form-error,
+.verification-error,
+.premium-login-error,
+.premium-login-field-error,
+.premium-page-error,
+.premium-page-error button,
+.transaction-amount.debit { color: var(--premium-brand-red); }
+.premium-status.status-rejected i { background: var(--premium-brand-red); }
+.premium-notification-count { background: var(--premium-brand-red); }
+.tone-green,
+.premium-round-icon,
+.form-step,
+.role-pill,
+.settings-tabs button.selected,
+.transaction-type-icon.credit {
+  background: var(--premium-brand-green-soft);
+  color: #21863a;
+}
+.premium-notification-row.unread .notification-read-state {
+  border-color: #b8e9c2;
+  background: var(--premium-brand-green-soft);
+  color: #21863a;
+}
+.premium-button.button-primary,
+.premium-button.button-primary:hover { color: var(--premium-brand-ink); }
+.premium-login-story {
+  background: radial-gradient(ellipse at 18% 82%, rgba(57, 201, 90, .22), transparent 42%), linear-gradient(144deg, #171717, #252b27 58%, #263b2b);
+}
+.premium-login-story .login-story-footer svg,
+.premium-loader,
+.qr-camera-placeholder > span { color: var(--premium-brand-green); }
+.qr-scan-frame { border-color: rgba(57, 201, 90, .3); }
+.qr-scan-frame::before,
+.qr-scan-frame::after,
+.qr-scan-frame i::before,
+.qr-scan-frame i::after { border-color: var(--premium-brand-green); }
+.transaction-type-icon.debit { background: var(--premium-brand-red-soft); color: var(--premium-brand-red); }
+.wallet-hero {
+  border-color: #25372a;
+  background: linear-gradient(112deg, #171717, #202a23 64%, #25472d);
+}
+.premium-auth-loading { background: var(--premium-brand-ink); }
+.premium-theme-toggle:focus-visible,
+.qr-close-button:focus-visible,
+.qr-camera-view:focus-visible { outline-color: rgba(57, 201, 90, .62); }
+:root[data-premium-theme="dark"] .premium-nav-link.is-active {
+  background: rgba(57, 201, 90, .16);
+  color: var(--premium-brand-green);
+  box-shadow: inset 2px 0 var(--premium-brand-green);
+}
+:root[data-premium-theme="dark"] .premium-frame { color: #e4ebf1; }
+:root[data-premium-theme="dark"] .premium-auth-loading { background: var(--premium-brand-ink); }
+:root[data-premium-theme="dark"] .premium-button.button-primary,
+:root[data-premium-theme="dark"] .premium-button.button-primary:hover {
+  background: var(--premium-brand-green);
+  color: var(--premium-brand-ink);
+}
+:root[data-premium-theme="dark"] .button-primary { background: var(--premium-brand-green); color: var(--premium-brand-ink); }
+:root[data-premium-theme="dark"] .button-primary:hover { background: #4bd66a; }
+:root[data-premium-theme="dark"] .premium-sidebar { background: #171717; }
+:root[data-premium-theme="dark"] .premium-status.status-approved,
+:root[data-premium-theme="dark"] .premium-select-option.is-selected,
+:root[data-premium-theme="dark"] .premium-select-option > svg,
+:root[data-premium-theme="dark"] .text-link,
+:root[data-premium-theme="dark"] .setting-row a,
+:root[data-premium-theme="dark"] .manager-wallet-open { color: var(--premium-brand-green); }
+:root[data-premium-theme="dark"] .premium-brand-mark,
+:root[data-premium-theme="dark"] .organization-monogram { color: var(--premium-brand-ink); }
+:root[data-premium-theme="dark"] .premium-theme-toggle:focus-visible,
+:root[data-premium-theme="dark"] .qr-close-button:focus-visible { outline-color: rgba(57, 201, 90, .75); }
+
+@media (max-width: 720px) {
+  .my-expense-claim-form .settlement-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settlement-documents { min-width: 0; max-width: min(52vw, 220px); }
+}
+@media (max-width: 460px) {
+  .my-expense-claim-form .settlement-fields { grid-template-columns: minmax(0, 1fr); }
+  .settlement-document-details small { line-height: 1.4; }
+}
